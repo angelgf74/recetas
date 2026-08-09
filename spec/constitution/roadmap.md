@@ -67,6 +67,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
 29. **[029 · Paginar la búsqueda](../features/029-paginar-busqueda/spec.md)** — `GET /recetas/busqueda` admite `desde`, un desplazamiento para pedir la página siguiente sin cambiar el tope de 50 por respuesta. La 006 lo dejó anotado como "la mitad barata del problema... entra cuando el tope moleste". Web y Android sustituyen el aviso de "afina la búsqueda" por un botón "Cargar más" que suma a lo ya visto; volver a buscar con otro criterio sí sustituye y vuelve a `desde=0`. Sin cursor por fecha+identificador a propósito: un desplazamiento simple puede saltarse o repetir una fila si algo se edita entre páginas, aceptado porque no compensa la complejidad al volumen actual.
 
+30. **[030 · Exportar los favoritos](../features/030-exportar-favoritos/spec.md)** — `datos.json` (019) suma una lista `favoritos` con nombre y tipo de plato de cada receta marcada, propia o ajena. Resuelve la tensión que el backlog dejó anotada sin decidir: solo el identificador no sirve de nada, la receta entera sería colarle a alguien el trabajo de otra persona en su propio paquete. La resolución es el término medio —lo mismo que ya ve cualquiera con acceso a la receta, nunca su contenido—, y el `LEEME.txt` se precisa para decirlo así. Reutiliza `ListarFavoritasAsync` (021) tal cual: mismo filtro de visibilidad, sin consulta nueva.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._
@@ -165,7 +167,6 @@ buenas prácticas en abstracto._
 
 - **Actualizar ImageSharp a la 4.0, cuando llegue la licencia comunitaria.** Solicitada el 8 de agosto de 2026; hay clave de prueba hasta el **6 de noviembre**. **No migrar antes de tener la definitiva**: la 4.0 no compila sin clave, así que hacerlo con la de prueba pone fecha de caducidad al build. Sin urgencia, además: la 3.1 sigue recibiendo parches de seguridad. Cuando toque, la clave va fuera del control de versiones —el repositorio es público— y hay que revisar los cambios de API.
 
-- **Exportar los favoritos con el resto de los datos (019)** — hoy el paquete no los lleva. Un favorito ajeno es una referencia a contenido de otra persona: exportar solo identificadores no sirve de nada, y exportar los nombres metería contenido ajeno en el paquete de uno. Sale de la 021.
 
 - **Enviar sugerencias** — desde la aplicación a `POST https://gestorsugerencias-api.angelgf.com.es/api/sugerencias`. Tres decisiones antes de escribir código: **quién llama** (si el cliente, ese servicio necesita CORS; si la API, es una dependencia saliente y hay que decidir qué pasa cuando esté caída), **qué se envía** (si va el correo del usuario, es un tercero nuevo que entra en la tabla de la política de privacidad) y **cómo se autentica**, porque un buzón de sugerencias abierto es spam ajeno.
 

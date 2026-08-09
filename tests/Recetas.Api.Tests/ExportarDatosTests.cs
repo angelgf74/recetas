@@ -115,6 +115,85 @@ public class ExportarDatosTests(ApiConPostgresFixture api) : IClassFixture<ApiCo
         Assert.DoesNotContain(Contrasena, contenido);
     }
 
+    // -------------------------------------------------------------- Favoritos
+
+    [Fact]
+    public async Task Exportar_IncluyeUnaFavoritaAjena_SoloNombreYTipo()
+    {
+        var (ana, _) = await CuentaAsync();
+        var (bruno, _) = await CuentaAsync();
+
+        var deBruno = await CrearRecetaAsync(bruno, "Gazpacho de Bruno");
+        await bruno.PostAsync($"/recetas/{deBruno}/publicacion", null);
+        await ana.PutAsync($"/recetas/{deBruno}/favorito", null);
+
+        using var paquete = await DescargarAsync(ana);
+        var datos = await LeerDatosAsync(paquete);
+
+        var favorita = Assert.Single(datos.Favoritos);
+        Assert.Equal("Gazpacho de Bruno", favorita.Nombre);
+        Assert.Equal("PlatoPrincipal", favorita.TipoDePlato);
+        Assert.False(favorita.EsMia);
+
+        // El tipo no tiene ingredientes ni elaboración: no hay campo por el que
+        // pudieran colarse. Se comprueba igualmente contra el JSON crudo, por si
+        // algún día alguien los añade sin darse cuenta de por qué no están.
+        await using var entrada = paquete.GetEntry("datos.json")!.Open();
+        using var lector = new StreamReader(entrada);
+        var crudo = await lector.ReadToEndAsync();
+        var trozoDeFavoritos = crudo[crudo.IndexOf("\"favoritos\"", StringComparison.OrdinalIgnoreCase)..];
+
+        Assert.DoesNotContain("ingredientes", trozoDeFavoritos, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("elaboracion", trozoDeFavoritos, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Exportar_FavoritaPropia_ApareceEnFavoritosYCompletaEnRecetas()
+    {
+        var (cliente, _) = await CuentaAsync();
+        var propia = await CrearRecetaAsync(cliente, "Tortilla de patatas");
+        await cliente.PutAsync($"/recetas/{propia}/favorito", null);
+
+        using var paquete = await DescargarAsync(cliente);
+        var datos = await LeerDatosAsync(paquete);
+
+        var favorita = Assert.Single(datos.Favoritos);
+        Assert.Equal("Tortilla de patatas", favorita.Nombre);
+        Assert.True(favorita.EsMia);
+
+        var completa = Assert.Single(datos.Recetas);
+        Assert.Equal("Tortilla de patatas", completa.Nombre);
+        Assert.Single(completa.Ingredientes);
+    }
+
+    [Fact]
+    public async Task Exportar_DespublicarLaFavoritaAjena_LaSacaDeFavoritos()
+    {
+        var (ana, _) = await CuentaAsync();
+        var (bruno, _) = await CuentaAsync();
+
+        var deBruno = await CrearRecetaAsync(bruno, "Receta que se retira");
+        await bruno.PostAsync($"/recetas/{deBruno}/publicacion", null);
+        await ana.PutAsync($"/recetas/{deBruno}/favorito", null);
+        await bruno.DeleteAsync($"/recetas/{deBruno}/publicacion");
+
+        using var paquete = await DescargarAsync(ana);
+        var datos = await LeerDatosAsync(paquete);
+
+        Assert.Empty(datos.Favoritos);
+    }
+
+    [Fact]
+    public async Task Exportar_SinFavoritos_ListaVacia()
+    {
+        var (cliente, _) = await CuentaAsync();
+
+        using var paquete = await DescargarAsync(cliente);
+        var datos = await LeerDatosAsync(paquete);
+
+        Assert.Empty(datos.Favoritos);
+    }
+
     // ------------------------------------------------------------- Auxiliares
 
     private static async Task<ZipArchive> DescargarAsync(HttpClient cliente)

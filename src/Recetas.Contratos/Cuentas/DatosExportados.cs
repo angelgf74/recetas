@@ -16,11 +16,17 @@ namespace Recetas.Contratos.Cuentas;
 /// <param name="FechaDeAlta">Cuándo se creó la cuenta.</param>
 /// <param name="FechaDeExportacion">Cuándo se generó este paquete.</param>
 /// <param name="Recetas">Todas sus recetas.</param>
+/// <param name="Favoritos">
+/// Recetas marcadas como favoritas (030), propias o ajenas. Solo nombre y tipo de
+/// plato: lo mismo que ya ve cualquiera con acceso a la receta, nunca su
+/// contenido. Ese sigue siendo de quien la escribió.
+/// </param>
 public sealed record DatosExportados(
     string Correo,
     DateTimeOffset FechaDeAlta,
     DateTimeOffset FechaDeExportacion,
-    IReadOnlyList<RecetaExportada> Recetas);
+    IReadOnlyList<RecetaExportada> Recetas,
+    IReadOnlyList<FavoritoExportado> Favoritos);
 
 /// <param name="Nombre">Nombre de la receta.</param>
 /// <param name="TipoDePlato">Momento del menú al que pertenece.</param>
@@ -47,3 +53,12 @@ public sealed record RecetaExportada(
 /// <param name="Cantidad">Cantidad, o <c>null</c> si es al gusto.</param>
 /// <param name="Unidad">Unidad de medida.</param>
 public sealed record IngredienteExportado(string Nombre, decimal? Cantidad, string Unidad);
+
+/// <param name="Nombre">Nombre de la receta.</param>
+/// <param name="TipoDePlato">Momento del menú al que pertenece.</param>
+/// <param name="EsMia">
+/// Si la escribió quien exporta. Si es <c>true</c>, su contenido completo está
+/// además en <see cref="DatosExportados.Recetas"/>: las dos listas tienen
+/// propósitos distintos y no hace falta que se excluyan entre sí.
+/// </param>
+public sealed record FavoritoExportado(string Nombre, string TipoDePlato, bool EsMia);

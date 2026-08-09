@@ -143,8 +143,17 @@ public static class SesionesEndpoints
                 nombresDeFotos));
         }
 
+        // Nombre y tipo de plato, nada más: es lo mismo que ya ve cualquiera con
+        // acceso a la receta, nunca su contenido (030).
+        var favoritos = datos.Favoritos
+            .Select(receta => new FavoritoExportado(
+                receta.Nombre,
+                receta.TipoDePlato.ToString(),
+                receta.EsDe(usuarioId)))
+            .ToList();
+
         var contenidoJson = JsonSerializer.Serialize(
-            new DatosExportados(datos.Correo, datos.FechaDeAlta, DateTimeOffset.UtcNow, recetas),
+            new DatosExportados(datos.Correo, datos.FechaDeAlta, DateTimeOffset.UtcNow, recetas, favoritos),
             OpcionesDeExportacion);
 
         await EscribirTextoAsync(paquete, "datos.json", contenidoJson, cancelacion);
@@ -190,14 +199,19 @@ public static class SesionesEndpoints
 
          - datos.json  Tus recetas: nombre, tipo de plato, raciones, ingredientes
                        con sus cantidades, la elaboración tal como la escribiste, y
-                       si estaba compartida o era solo tuya.
+                       si estaba compartida o era solo tuya. También tus favoritos
+                       —los tuyos y los de otras personas—, pero de esos solo el
+                       nombre y el tipo de plato: lo mismo que ya verías en el
+                       recetario, no la receta entera.
          - fotos/      Tus fotos, tal como las subiste. Cada receta indica en
                        datos.json cuáles son las suyas.
 
          Qué NO hay:
 
          - Tu contraseña. No se guarda tal cual y no serviría de nada.
-         - Recetas de otras personas, aunque las hubieras podido ver.
+         - El contenido de recetas de otras personas —ingredientes, elaboración,
+           fotos—, aunque las tengas en favoritos. Eso sigue siendo de quien lo
+           escribió.
 
          El archivo datos.json se abre con cualquier editor de texto. Si lo que
          quieres es leer tus recetas, ábrelo con el Bloc de notas y busca por el

@@ -6,10 +6,16 @@ namespace Recetas.Aplicacion.Cuentas;
 /// <param name="Correo">Correo de la cuenta.</param>
 /// <param name="FechaDeAlta">Cuándo se creó.</param>
 /// <param name="Recetas">Sus recetas, con ingredientes y fotos.</param>
+/// <param name="Favoritos">
+/// Recetas que tiene marcadas (030), propias o ajenas, y todavía visibles. El
+/// adaptador de salida decide cuánto de cada una se lleva al paquete: aquí viaja
+/// la entidad completa por comodidad, no porque todo vaya a exportarse.
+/// </param>
 public sealed record DatosDelUsuario(
     string Correo,
     DateTimeOffset FechaDeAlta,
-    IReadOnlyList<Receta> Recetas);
+    IReadOnlyList<Receta> Recetas,
+    IReadOnlyList<Receta> Favoritos);
 
 /// <summary>
 /// Reúne todo lo que el producto guarda de un usuario, para que pueda
@@ -50,10 +56,16 @@ public sealed class ExportarMisDatos(
         // entregar media receta sin avisar.
         var suyas = await recetas.ListarCompletasPorAutorAsync(usuarioId, cancelacion);
 
+        // Mismo filtro de visibilidad que GET /recetas/favoritas (021), reutilizado
+        // tal cual: una favorita que el autor dejó de compartir no debe reaparecer
+        // aquí solo porque se pregunta desde un endpoint distinto.
+        var favoritas = await recetas.ListarFavoritasAsync(usuarioId, cancelacion);
+
         return new DatosDelUsuario(
             usuario.Correo.Valor,
             usuario.FechaDeAlta,
-            [.. suyas.OrderBy(receta => receta.FechaDeCreacion)]);
+            [.. suyas.OrderBy(receta => receta.FechaDeCreacion)],
+            [.. favoritas]);
     }
 
     /// <summary>
