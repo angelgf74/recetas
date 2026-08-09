@@ -199,6 +199,18 @@ class ClienteDeApi(
             }
         }
 
+    // ----------------------------------------------------- Sugerencias
+
+    suspend fun enviarSugerencia(texto: String): Resultado<Unit> =
+        envolver {
+            val respuesta = http.post("sugerencias") {
+                contentType(ContentType.Application.Json)
+                setBody(PeticionDeSugerencia(texto))
+            }
+
+            sinContenido(respuesta)
+        }
+
     // -------------------------------------------------------- Denuncias
 
     suspend fun denunciar(recetaId: String, motivo: String, comentario: String?): Resultado<Unit> =

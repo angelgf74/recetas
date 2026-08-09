@@ -71,6 +71,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
 31. **[031 · Android sin conexión](../features/031-android-sin-conexion/spec.md)** — el recetario y cada receta que se abre se guardan en el dispositivo —texto y miniaturas, nunca fotos a tamaño completo—, y si una petición falla se enseña la copia guardada con un aviso de cuándo se guardó. Solo repliegue tras un fallo, nunca un modo aparte; sin escalado offline, porque el redondeo es del servidor (010) y enseñarlo sin haberlo vuelto a pedir sería mentir sobre las cantidades. Cerrar sesión y borrar la cuenta limpian la copia, para que una cuenta nueva en el mismo dispositivo no herede sin red lo de la anterior. Probado en el dispositivo real con wifi y datos apagados de verdad.
 
+32. **[032 · Enviar sugerencias](../features/032-enviar-sugerencias/spec.md)** — desde "Mi cuenta" (web) y Ajustes (Android), con sesión iniciada, hacia el gestor de sugerencias externo (`gestorsugerencias-api.angelgf.com.es`). Resuelve las tres decisiones que el backlog dejó pendientes: la API de Recetas hace de intermediaria (mismo patrón que Brevo para el correo), se manda el correo de la cuenta —lo resuelve el servidor, nunca el cliente— y no hace falta ninguna cabecera contra el gestor porque su contrato publicado no la exige. A diferencia de una denuncia, no hay nada guardado localmente que sobreviva a un fallo del envío: por eso el fallo se le devuelve a quien sugiere, en vez de tragárselo.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._
@@ -165,7 +167,6 @@ buenas prácticas en abstracto._
 - **Actualizar ImageSharp a la 4.0, cuando llegue la licencia comunitaria.** Solicitada el 8 de agosto de 2026; hay clave de prueba hasta el **6 de noviembre**. **No migrar antes de tener la definitiva**: la 4.0 no compila sin clave, así que hacerlo con la de prueba pone fecha de caducidad al build. Sin urgencia, además: la 3.1 sigue recibiendo parches de seguridad. Cuando toque, la clave va fuera del control de versiones —el repositorio es público— y hay que revisar los cambios de API.
 
 
-- **Enviar sugerencias** — desde la aplicación a `POST https://gestorsugerencias-api.angelgf.com.es/api/sugerencias`. Tres decisiones antes de escribir código: **quién llama** (si el cliente, ese servicio necesita CORS; si la API, es una dependencia saliente y hay que decidir qué pasa cuando esté caída), **qué se envía** (si va el correo del usuario, es un tercero nuevo que entra en la tabla de la política de privacidad) y **cómo se autentica**, porque un buzón de sugerencias abierto es spam ajeno.
 
 - **Exención de publicidad por recetas compartidas** — quien tenga diez recetas públicas deja de ver anuncios. **Se puede hacer sin tocar la API**: Android ya recibe la visibilidad de cada receta en `GET /recetas` y puede contarlas él, así que `tech-stack.md` sigue intacto.
 

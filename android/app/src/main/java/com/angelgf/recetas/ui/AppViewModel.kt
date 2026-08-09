@@ -203,6 +203,19 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
         }
     }
 
+    /** Se envía con el correo de la cuenta, que pone el servidor (032). */
+    fun enviarSugerencia(texto: String) {
+        lanzar {
+            when (val resultado = api.enviarSugerencia(texto)) {
+                is Resultado.Correcto -> _estado.update {
+                    it.copy(aviso = "Gracias. La hemos recibido.", error = null)
+                }
+                is Resultado.Fallo -> _estado.update { it.copy(error = resultado.mensaje) }
+                Resultado.SesionCaducada -> volverAlInicioDeSesion(null)
+            }
+        }
+    }
+
     /**
      * Llega desde el enlace del correo. El token viaja en la dirección; la
      * contraseña se manda después, en el cuerpo de la petición.

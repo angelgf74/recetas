@@ -42,6 +42,13 @@ public static class LimitesDePeticiones
     /// </summary>
     public const string Exportacion = "exportacion";
 
+    /// <summary>
+    /// Cada sugerencia es una llamada saliente al gestor externo. Mismo criterio
+    /// que denunciar: quien tiene algo que proponer no manda diez sugerencias por
+    /// hora.
+    /// </summary>
+    public const string Sugerencia = "sugerencia";
+
     public static void AnadirLimitesDePeticiones(this IServiceCollection servicios, IConfiguration configuracion)
     {
         // Configurables para que los tests puedan elevarlos y no chocar con el
@@ -52,6 +59,7 @@ public static class LimitesDePeticiones
         var maximoDeImportaciones = configuracion.GetValue("Limites:ImportacionesPorVentana", 20);
         var maximoDeDenuncias = configuracion.GetValue("Limites:DenunciasPorVentana", 10);
         var maximoDeExportaciones = configuracion.GetValue("Limites:ExportacionesPorVentana", 3);
+        var maximoDeSugerencias = configuracion.GetValue("Limites:SugerenciasPorVentana", 10);
 
         servicios.AddRateLimiter(opciones =>
         {
@@ -116,6 +124,15 @@ public static class LimitesDePeticiones
                         // se corta, y lejos de permitir que alguien use el
                         // endpoint para hacer trabajar al disco sin parar.
                         PermitLimit = maximoDeExportaciones,
+                        Window = TimeSpan.FromMinutes(60)
+                    }));
+
+            opciones.AddPolicy(Sugerencia, contexto =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    ClaveDeParticion(contexto),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = maximoDeSugerencias,
                         Window = TimeSpan.FromMinutes(60)
                     }));
         });

@@ -6,6 +6,7 @@ using Recetas.Contratos.Moderacion;
 using Recetas.Contratos.Recetas;
 using Recetas.Contratos.Registro;
 using Recetas.Contratos.Sesiones;
+using Recetas.Contratos.Sugerencias;
 
 namespace Recetas.Web.Servicios;
 
@@ -199,6 +200,9 @@ public sealed class ClienteDeApi(HttpClient http)
         EnviarAsync(HttpMethod.Delete, "yo", new PeticionDeBaja { Contrasena = contrasena });
 
     // ----------------------------------------------------------- Denuncias
+
+    public Task<ResultadoDeLlamada> EnviarSugerenciaAsync(string texto) =>
+        EnviarAsync(HttpMethod.Post, "sugerencias", new PeticionDeSugerencia { Texto = texto });
 
     public Task<ResultadoDeLlamada> DenunciarAsync(Guid recetaId, string motivo, string? comentario) =>
         EnviarAsync(

@@ -131,6 +131,12 @@ fun PantallaDeAjustes(estado: EstadoDeLaApp, modelo: AppViewModel) {
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
 
+            EnviarSugerencia(estado, modelo)
+
+            Spacer(Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(16.dp))
+
             BorrarMiCuenta(estado, modelo)
         }
     }
@@ -266,4 +272,40 @@ private fun CambiarContrasena(estado: EstadoDeLaApp, modelo: AppViewModel) {
         enabled = !estado.cargando && actual.isNotBlank() && nueva.length >= 12,
         modifier = Modifier.fillMaxWidth()
     ) { Text(if (estado.cargando) "Cambiando…" else "Cambiar contraseña") }
+}
+
+/** Se envía con el correo de la cuenta, que pone el servidor, no este formulario (032). */
+@Composable
+private fun EnviarSugerencia(estado: EstadoDeLaApp, modelo: AppViewModel) {
+    var texto by rememberSaveable { mutableStateOf("") }
+
+    Text("Enviar una sugerencia", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(8.dp))
+    Text(
+        "Se envía con tu correo, para poder responderte.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+    Spacer(Modifier.height(8.dp))
+
+    OutlinedTextField(
+        value = texto,
+        // 2000: debe coincidir con PeticionDeSugerencia.LongitudMaxima del servidor.
+        onValueChange = { if (it.length <= 2000) texto = it },
+        label = { Text("Tu sugerencia") },
+        minLines = 3,
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    Spacer(Modifier.height(8.dp))
+
+    OutlinedButton(
+        onClick = {
+            modelo.enviarSugerencia(texto)
+            texto = ""
+        },
+        enabled = !estado.cargando && texto.isNotBlank(),
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(if (estado.cargando) "Enviando…" else "Enviar sugerencia") }
 }

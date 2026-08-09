@@ -99,6 +99,12 @@ Correo__BaseDeLaWeb=https://recetas.angelgf.com.es
 
 Moderacion__CorreoDelResponsable=angelgf@gmail.com
 
+# Sin esto, las sugerencias se quedan en el log en vez de llegar al gestor
+# externo (032) — seguro por defecto, igual que Correo antes de activar Brevo.
+Sugerencias__UsarServicioReal=true
+Sugerencias__UrlBase=https://gestorsugerencias-api.angelgf.com.es/
+Sugerencias__Aplicacion=Recetas
+
 Cors__Origenes__0=https://recetas.angelgf.com.es
 EOF
 

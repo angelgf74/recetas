@@ -165,3 +165,7 @@ data class PeticionDeBaja(val contrasena: String)
 /** Cambiar la contraseña con la sesión iniciada, sabiendo la actual (023). */
 @Serializable
 data class PeticionDeCambioDeContrasena(val contrasenaActual: String, val contrasenaNueva: String)
+
+/** Enviar una sugerencia al gestor externo (032). El correo lo pone el servidor. */
+@Serializable
+data class PeticionDeSugerencia(val texto: String)

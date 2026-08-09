@@ -334,4 +334,49 @@ class ClienteDeApiTests {
         assertEquals("La contraseña no es correcta.", (resultado as Resultado.Fallo).mensaje)
         assertEquals("un-token", sesion.leer())
     }
+
+    // ------------------------------------------------------- Sugerencias
+
+    @Test
+    fun `enviar sugerencia manda el texto y ninguna otra cosa`() = runTest {
+        var cuerpo = ""
+        var ruta = ""
+
+        val motor = MockEngine { peticion ->
+            ruta = peticion.url.encodedPath
+            cuerpo = String(peticion.body.toByteArray())
+            respond("", HttpStatusCode.NoContent)
+        }
+
+        val api = ClienteDeApi("https://api.test/", SesionEnMemoria("t"), motor)
+        val resultado = api.enviarSugerencia("Sería genial poder ordenar el recetario.")
+
+        assertTrue(resultado is Resultado.Correcto)
+        assertTrue(ruta, ruta.endsWith("/sugerencias"))
+        assertTrue(cuerpo, cuerpo.contains("Sería genial poder ordenar el recetario."))
+
+        // El cliente no manda ningún correo: lo pone el servidor a partir de la
+        // sesión, nunca del cuerpo de la petición.
+        assertFalse(cuerpo, cuerpo.contains("email") || cuerpo.contains("correo"))
+    }
+
+    @Test
+    fun `un fallo del gestor de sugerencias se traduce en un mensaje`() = runTest {
+        val motor = MockEngine {
+            respond(
+                """{"mensaje":"No se ha podido enviar la sugerencia. Inténtalo de nuevo en unos minutos."}""",
+                HttpStatusCode.BadGateway,
+                jsonHeaders
+            )
+        }
+
+        val api = ClienteDeApi("https://api.test/", SesionEnMemoria("t"), motor)
+        val resultado = api.enviarSugerencia("Otra idea.")
+
+        assertTrue(resultado is Resultado.Fallo)
+        assertEquals(
+            "No se ha podido enviar la sugerencia. Inténtalo de nuevo en unos minutos.",
+            (resultado as Resultado.Fallo).mensaje
+        )
+    }
 }

@@ -25,6 +25,9 @@ public class ApiConPostgresFixture : WebApplicationFactory<Program>, IAsyncLifet
     /// <summary>Correos que la API ha intentado enviar. Es donde se lee el enlace del alta.</summary>
     public EnviadorDeCorreoEspia Correo { get; } = new();
 
+    /// <summary>Sugerencias que la API ha intentado enviar al gestor externo (032).</summary>
+    public EnviadorDeSugerenciasEspia Sugerencias { get; } = new();
+
     /// <summary>
     /// Correo de la cuenta que puede moderar. Un test que quiera retirar contenido
     /// ajeno debe registrar un usuario con este correo exacto: la API reconoce al
@@ -107,6 +110,9 @@ public class ApiConPostgresFixture : WebApplicationFactory<Program>, IAsyncLifet
         // Y la de exportaciones también, que en producción son tres por hora.
         constructor.UseSetting("Limites:ExportacionesPorVentana", "500");
 
+        // Y la de sugerencias, que en producción son diez por hora.
+        constructor.UseSetting("Limites:SugerenciasPorVentana", "500");
+
         // Quién modera. Un test que quiera retirar contenido ajeno registra un
         // usuario con exactamente este correo.
         constructor.UseSetting("Moderacion:CorreoDelResponsable", CorreoDelResponsable);
@@ -117,6 +123,9 @@ public class ApiConPostgresFixture : WebApplicationFactory<Program>, IAsyncLifet
             // y es la única forma de leer el token que viaja en el enlace.
             servicios.RemoveAll<IEnviadorDeCorreo>();
             servicios.AddSingleton<IEnviadorDeCorreo>(Correo);
+
+            servicios.RemoveAll<IEnviadorDeSugerencias>();
+            servicios.AddSingleton<IEnviadorDeSugerencias>(Sugerencias);
         });
     }
 }

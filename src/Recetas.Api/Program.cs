@@ -135,6 +135,7 @@ aplicacion.MapearEndpointsDeSesiones();
 aplicacion.MapearEndpointsDeRecetas();
 aplicacion.MapearEndpointsDeFotos();
 aplicacion.MapearEndpointsDeDenuncias();
+aplicacion.MapearEndpointsDeSugerencias();
 
 await aplicacion.RunAsync();
 

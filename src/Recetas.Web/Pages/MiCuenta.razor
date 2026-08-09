@@ -1,5 +1,6 @@
 @page "/mi-cuenta"
 @using Recetas.Contratos.Sesiones
+@using Recetas.Contratos.Sugerencias
 @using Recetas.Web.Componentes
 @using Recetas.Web.Servicios
 @inject ClienteDeApi Api
@@ -95,6 +96,33 @@
             </button>
         </section>
 
+        <section>
+            <h2>Enviar una sugerencia</h2>
+
+            <p class="ayuda">
+                Se envía con tu correo, para poder responderte.
+            </p>
+
+            @if (_avisoDeSugerencia is not null)
+            {
+                <div class="aviso @(_avisoDeSugerencia.Correcta ? "aviso-exito" : "aviso-error")" role="alert">
+                    @_avisoDeSugerencia.Mensaje
+                </div>
+            }
+
+            <label class="campo">
+                <span>Tu sugerencia</span>
+                <textarea rows="4" maxlength="@PeticionDeSugerencia.LongitudMaxima"
+                          @bind="_textoDeLaSugerencia"></textarea>
+            </label>
+
+            <button type="button" class="boton boton-secundario"
+                    disabled="@(_enviandoSugerencia || string.IsNullOrWhiteSpace(_textoDeLaSugerencia))"
+                    @onclick="EnviarSugerenciaAsync">
+                @(_enviandoSugerencia ? "Enviando…" : "Enviar sugerencia")
+            </button>
+        </section>
+
         <section class="zona-peligrosa">
             <h2>Borrar mi cuenta</h2>
 
@@ -140,6 +168,10 @@
     private string _contrasenaNueva = string.Empty;
     private bool _cambiandoContrasena;
     private ResultadoDeLlamada? _avisoDeContrasena;
+
+    private string _textoDeLaSugerencia = string.Empty;
+    private bool _enviandoSugerencia;
+    private ResultadoDeLlamada? _avisoDeSugerencia;
 
     private async Task DescargarAsync()
     {
@@ -199,6 +231,26 @@
         }
 
         _cambiandoContrasena = false;
+    }
+
+    private async Task EnviarSugerenciaAsync()
+    {
+        _enviandoSugerencia = true;
+        _avisoDeSugerencia = null;
+
+        var resultado = await Api.EnviarSugerenciaAsync(_textoDeLaSugerencia);
+
+        if (resultado.Correcta)
+        {
+            _textoDeLaSugerencia = string.Empty;
+            _avisoDeSugerencia = ResultadoDeLlamada.Correcto("Gracias. La hemos recibido.");
+        }
+        else
+        {
+            _avisoDeSugerencia = resultado;
+        }
+
+        _enviandoSugerencia = false;
     }
 
     private async Task BorrarAsync()

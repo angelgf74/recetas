@@ -7,6 +7,7 @@ using Recetas.Infraestructura.Fotos;
 using Recetas.Infraestructura.Importacion;
 using Recetas.Infraestructura.Persistencia;
 using Recetas.Infraestructura.Seguridad;
+using Recetas.Infraestructura.Sugerencias;
 using Recetas.Infraestructura.Tiempo;
 
 namespace Recetas.Infraestructura;
@@ -54,6 +55,7 @@ public static class InyeccionDeDependencias
 
         AnadirOpcionesDeJwt(servicios, configuracion);
         AnadirCorreo(servicios, configuracion);
+        AnadirSugerencias(servicios, configuracion);
 
         return servicios;
     }
@@ -90,6 +92,38 @@ public static class InyeccionDeDependencias
             cliente.BaseAddress = new Uri("https://api.brevo.com/");
             cliente.DefaultRequestHeaders.Add("api-key", opciones.ClaveDeApi);
             cliente.DefaultRequestHeaders.Add("accept", "application/json");
+            cliente.Timeout = TimeSpan.FromSeconds(15);
+        });
+    }
+
+    private static void AnadirSugerencias(IServiceCollection servicios, IConfiguration configuracion)
+    {
+        var opciones = new OpcionesDeSugerencias();
+        configuracion.GetSection(OpcionesDeSugerencias.Seccion).Bind(opciones);
+        opciones.Validar();
+
+        servicios.Configure<OpcionesDeSugerencias>(configuracion.GetSection(OpcionesDeSugerencias.Seccion));
+
+        if (!opciones.UsarServicioReal)
+        {
+            // Por defecto no se manda ninguna sugerencia real. El servicio real se
+            // activa con configuración explícita, mismo criterio que Brevo.
+            servicios.AddScoped<IEnviadorDeSugerencias, EnviadorDeSugerenciasDeConsola>();
+            return;
+        }
+
+        servicios.AddHttpClient<IEnviadorDeSugerencias, EnviadorDeSugerenciasHttp>(cliente =>
+        {
+            cliente.BaseAddress = new Uri(opciones.UrlBase);
+
+            // El contrato publicado (openapi/v1.json) no exige ninguna cabecera
+            // para POST /api/Sugerencias. Se manda solo si hay clave configurada,
+            // por si el servicio real la pide aunque el contrato no la refleje.
+            if (!string.IsNullOrWhiteSpace(opciones.ClaveDeApi))
+            {
+                cliente.DefaultRequestHeaders.Add("api-key", opciones.ClaveDeApi);
+            }
+
             cliente.Timeout = TimeSpan.FromSeconds(15);
         });
     }

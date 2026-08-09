@@ -7,6 +7,7 @@ using Recetas.Aplicacion.Recetas;
 using Recetas.Aplicacion.Registro;
 using Recetas.Aplicacion.Salud;
 using Recetas.Aplicacion.Sesiones;
+using Recetas.Aplicacion.Sugerencias;
 
 namespace Recetas.Aplicacion;
 
@@ -35,6 +36,7 @@ public static class InyeccionDeDependencias
         servicios.AddScoped<BorrarCuenta>();
         servicios.AddScoped<ConsultarResumenDeLaCuenta>();
         servicios.AddScoped<ExportarMisDatos>();
+        servicios.AddScoped<EnviarSugerencia>();
 
         return servicios;
     }
