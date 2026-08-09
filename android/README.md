@@ -81,6 +81,13 @@ Desde la feature 014 hace lo mismo que la web: crear, editar y borrar recetas,
 fotos, publicar, escalar cantidades, importar desde URL, alta y recuperar
 contraseña.
 
+Desde la 028, también favoritos, el visor de fotos, cambiar la contraseña con
+la sesión iniciada (en Ajustes, no en pantalla aparte), etiquetas libres,
+elegir la foto de portada, que la foto se importe junto con el resto, y
+buscar por tipo de plato y por etiqueta. La conversión de unidades al escalar
+(026) no pidió nada aquí: la decide el servidor y Android ya sabía pintar
+kilogramos y litros.
+
 ### Enlaces de aplicación
 
 El enlace del correo del alta y del restablecimiento abre la aplicación en lugar

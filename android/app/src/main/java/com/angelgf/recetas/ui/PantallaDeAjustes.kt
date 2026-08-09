@@ -119,6 +119,12 @@ fun PantallaDeAjustes(estado: EstadoDeLaApp, modelo: AppViewModel) {
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
 
+            CambiarContrasena(estado, modelo)
+
+            Spacer(Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(16.dp))
+
             BorrarMiCuenta(estado, modelo)
         }
     }
@@ -200,3 +206,58 @@ private fun BorrarMiCuenta(estado: EstadoDeLaApp, modelo: AppViewModel) {
 
 private fun recuento(cuantas: Int, singular: String, plural: String): String =
     if (cuantas == 1) "1 $singular" else "$cuantas $plural"
+
+/**
+ * Cambiar la contraseña con la sesión iniciada (023), sabiendo la actual.
+ *
+ * Inline, como en la web: es una sección más de Ajustes, no una pantalla
+ * aparte. La 008 dejó este caso fuera del restablecimiento por correo a
+ * propósito.
+ */
+@Composable
+private fun CambiarContrasena(estado: EstadoDeLaApp, modelo: AppViewModel) {
+    var actual by rememberSaveable { mutableStateOf("") }
+    var nueva by rememberSaveable { mutableStateOf("") }
+
+    Text("Cambiar mi contraseña", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(8.dp))
+
+    OutlinedTextField(
+        value = actual,
+        onValueChange = { actual = it },
+        label = { Text("Contraseña actual") },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth()
+    )
+
+    Spacer(Modifier.height(8.dp))
+
+    OutlinedTextField(
+        value = nueva,
+        onValueChange = { nueva = it },
+        label = { Text("Contraseña nueva") },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth()
+    )
+    Text(
+        "Al menos 12 caracteres.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+    Spacer(Modifier.height(8.dp))
+
+    OutlinedButton(
+        onClick = {
+            modelo.cambiarContrasena(actual, nueva)
+            actual = ""
+            nueva = ""
+        },
+        enabled = !estado.cargando && actual.isNotBlank() && nueva.length >= 12,
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(if (estado.cargando) "Cambiando…" else "Cambiar contraseña") }
+}

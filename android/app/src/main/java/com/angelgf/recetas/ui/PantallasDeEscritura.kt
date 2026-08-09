@@ -41,7 +41,7 @@ import com.angelgf.recetas.datos.LineaDeIngredientePeticion
 import com.angelgf.recetas.datos.PeticionDeReceta
 
 /** Los mismos valores que la lista cerrada del dominio. */
-private val TiposDePlato = listOf(
+val TiposDePlato = listOf(
     "Entrante" to "Entrante",
     "PrimerPlato" to "Primer plato",
     "PlatoPrincipal" to "Plato principal",
@@ -103,6 +103,9 @@ fun PantallaDeFormulario(
     var raciones by rememberSaveable(existente?.id, borrador) {
         mutableStateOf((existente?.raciones ?: borrador?.raciones)?.toString() ?: "")
     }
+    var etiquetas by rememberSaveable(existente?.id, borrador) {
+        mutableStateOf(existente?.etiquetas?.joinToString(", ") ?: "")
+    }
 
     val ingredientes = remember(existente?.id, borrador) {
         val iniciales = existente?.ingredientes?.map {
@@ -156,6 +159,21 @@ fun PantallaDeFormulario(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = etiquetas,
+                onValueChange = { etiquetas = it },
+                label = { Text("Etiquetas") },
+                placeholder = { Text("rápido, sin gluten, de la abuela") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                "Opcional, separadas por comas. Complementan al tipo de plato, no lo sustituyen.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(Modifier.height(20.dp))
@@ -240,7 +258,11 @@ fun PantallaDeFormulario(
                                         else it.cantidad.replace(',', '.').toDoubleOrNull(),
                                         unidad = it.unidad
                                     )
-                                }
+                                },
+                            etiquetas = etiquetas
+                                .split(',')
+                                .map { it.trim() }
+                                .filter { it.isNotEmpty() }
                         ),
                         recetaId
                     )
@@ -294,7 +316,7 @@ private fun ImportarDesdeUrl(estado: EstadoDeLaApp, modelo: AppViewModel) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Desplegable(
+fun Desplegable(
     etiqueta: String,
     opciones: List<Pair<String, String>>,
     seleccionada: String,

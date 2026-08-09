@@ -2,6 +2,7 @@ package com.angelgf.recetas.datos
 
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
@@ -198,5 +199,139 @@ class ClienteDeApiTests {
         // Repetido, no separado por comas: es como lo espera la API (feature 006).
         assertTrue(consulta, consulta.contains("ingrediente=patata"))
         assertTrue(consulta, consulta.contains("ingrediente=huevo"))
+    }
+
+    @Test
+    fun `la busqueda manda el tipo y repite la etiqueta`() = runTest {
+        var consulta = ""
+
+        val motor = MockEngine { peticion ->
+            consulta = peticion.url.encodedQuery
+            respond("""{"resultados":[],"hayMas":false}""", HttpStatusCode.OK, jsonHeaders)
+        }
+
+        val api = ClienteDeApi("https://api.test/", SesionEnMemoria("t"), motor)
+        api.buscar("", emptyList(), "Postre", listOf("rapido", "sin-gluten"))
+
+        assertTrue(consulta, consulta.contains("tipo=Postre"))
+        assertTrue(consulta, consulta.contains("etiqueta=rapido"))
+        assertTrue(consulta, consulta.contains("etiqueta=sin-gluten"))
+    }
+
+    // ------------------------------------------------------------ Favoritos
+
+    @Test
+    fun `marcar favorita llama al PUT del favorito`() = runTest {
+        var metodo = ""
+        var ruta = ""
+
+        val motor = MockEngine { peticion ->
+            metodo = peticion.method.value
+            ruta = peticion.url.encodedPath
+            respond("", HttpStatusCode.NoContent)
+        }
+
+        val api = ClienteDeApi("https://api.test/", SesionEnMemoria("t"), motor)
+        val resultado = api.marcarFavorita("abc")
+
+        assertTrue(resultado is Resultado.Correcto)
+        assertEquals("PUT", metodo)
+        assertTrue(ruta, ruta.endsWith("/recetas/abc/favorito"))
+    }
+
+    @Test
+    fun `desmarcar favorita llama al DELETE del favorito`() = runTest {
+        var metodo = ""
+
+        val motor = MockEngine { peticion ->
+            metodo = peticion.method.value
+            respond("", HttpStatusCode.NoContent)
+        }
+
+        val api = ClienteDeApi("https://api.test/", SesionEnMemoria("t"), motor)
+        api.desmarcarFavorita("abc")
+
+        assertEquals("DELETE", metodo)
+    }
+
+    @Test
+    fun `misFavoritas pide el listado de favoritas`() = runTest {
+        var ruta = ""
+
+        val motor = MockEngine { peticion ->
+            ruta = peticion.url.encodedPath
+            respond("[]", HttpStatusCode.OK, jsonHeaders)
+        }
+
+        val api = ClienteDeApi("https://api.test/", SesionEnMemoria("t"), motor)
+        val resultado = api.misFavoritas()
+
+        assertTrue(resultado is Resultado.Correcto)
+        assertTrue(ruta, ruta.endsWith("/recetas/favoritas"))
+    }
+
+    // --------------------------------------------------------------- Portada
+
+    @Test
+    fun `elegir portada llama al PUT de la foto`() = runTest {
+        var metodo = ""
+        var ruta = ""
+
+        val motor = MockEngine { peticion ->
+            metodo = peticion.method.value
+            ruta = peticion.url.encodedPath
+            respond("", HttpStatusCode.NoContent)
+        }
+
+        val api = ClienteDeApi("https://api.test/", SesionEnMemoria("t"), motor)
+        val resultado = api.elegirPortada("receta1", "foto1")
+
+        assertTrue(resultado is Resultado.Correcto)
+        assertEquals("PUT", metodo)
+        assertTrue(ruta, ruta.endsWith("/recetas/receta1/fotos/foto1/portada"))
+    }
+
+    // ---------------------------------------------------------- Contraseña
+
+    @Test
+    fun `cambiar contrasena manda las dos contrasenas`() = runTest {
+        var cuerpo = ""
+
+        val motor = MockEngine { peticion ->
+            cuerpo = String(peticion.body.toByteArray())
+            respond("""{"mensaje":"Contraseña cambiada."}""", HttpStatusCode.OK, jsonHeaders)
+        }
+
+        val api = ClienteDeApi("https://api.test/", SesionEnMemoria("t"), motor)
+        val resultado = api.cambiarContrasena("actual12345678", "nueva123456789")
+
+        assertTrue(resultado is Resultado.Correcto)
+        assertTrue(cuerpo, cuerpo.contains("actual12345678"))
+        assertTrue(cuerpo, cuerpo.contains("nueva123456789"))
+    }
+
+    /**
+     * Un 401 aquí significa "la contraseña actual no es correcta", no "sesión
+     * caducada": a diferencia de cualquier otro endpoint, quien pregunta ya tiene
+     * un token válido. Confundirlos borraría la sesión de quien solo se equivocó
+     * al escribir su contraseña.
+     */
+    @Test
+    fun `un 401 al cambiar la contrasena no cierra la sesion`() = runTest {
+        val sesion = SesionEnMemoria("un-token")
+        val motor = MockEngine {
+            respond(
+                """{"mensaje":"La contraseña no es correcta."}""",
+                HttpStatusCode.Unauthorized,
+                jsonHeaders
+            )
+        }
+
+        val api = ClienteDeApi("https://api.test/", sesion, motor)
+        val resultado = api.cambiarContrasena("mal", "nueva123456789")
+
+        assertTrue(resultado is Resultado.Fallo)
+        assertEquals("La contraseña no es correcta.", (resultado as Resultado.Fallo).mensaje)
+        assertEquals("un-token", sesion.leer())
     }
 }

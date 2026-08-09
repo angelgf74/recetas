@@ -80,7 +80,7 @@ Todo en C#/.NET 10 sobre un servidor de red local, expuesto vía túnel Cloudfla
 
 - **API REST** — arquitectura hexagonal, EF Core, PostgreSQL, JWT. Fotos en el disco del servidor, nunca en la BD. Correo transaccional por la API HTTP de **Brevo**, tras el puerto `IEnviadorDeCorreo` (en desarrollo y tests se sustituye por un adaptador que no envía nada real).
 - **Web** — Blazor WebAssembly. Cliente estático que consume la API por HTTP; sin reglas de negocio. CSS propio con tokens en variables y estilo aislado por componente: sin framework CSS ni biblioteca de componentes.
-- **Android** — Kotlin + Compose en `android/`, **proyecto Gradle aparte de la solución .NET**: `dotnet build` no lo compila y `gradlew` no compila lo otro. Desde la 012 existe el esqueleto —sesión, recetario, ficha, búsqueda—; escribir recetas sigue siendo cosa de la web. Llevará **publicidad AdMob**, única monetización del producto y solo en esa superficie: la web y la API no la conocen ni la mencionan en el contrato. **Todavía no la lleva**, y añadirla no es solo código (ver el backlog).
+- **Android** — Kotlin + Compose en `android/`, **proyecto Gradle aparte de la solución .NET**: `dotnet build` no lo compila y `gradlew` no compila lo otro. Desde la 012 existe el esqueleto —sesión, recetario, ficha, búsqueda—; desde la 014 escribe recetas igual que la web, y desde la 028 está al día con todo lo que la web sumó después (favoritos, visor de fotos, cambiar contraseña, etiquetas, portada, importar la foto). Llevará **publicidad AdMob**, única monetización del producto y solo en esa superficie: la web y la API no la conocen ni la mencionan en el contrato. **Todavía no la lleva**, y añadirla no es solo código (ver el backlog).
 
 Dos reglas que atraviesan todo el diseño:
 

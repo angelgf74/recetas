@@ -35,6 +35,7 @@ import com.angelgf.recetas.ui.PantallaDeAjustes
 import com.angelgf.recetas.ui.PantallaDeBusqueda
 import com.angelgf.recetas.ui.PantallaDeCorreo
 import com.angelgf.recetas.ui.PantallaDeElegirContrasena
+import com.angelgf.recetas.ui.PantallaDeFavoritas
 import com.angelgf.recetas.ui.PantallaDeFicha
 import com.angelgf.recetas.ui.PantallaDeFormulario
 import com.angelgf.recetas.ui.PantallaDeRecetario
@@ -137,6 +138,7 @@ private fun Aplicacion(modelo: AppViewModel, enlace: Uri?, alConsumirEnlace: () 
 
                 Pantalla.Recetario -> PantallaDeRecetario(estado, modelo, anunciosListos)
                 Pantalla.Busqueda -> PantallaDeBusqueda(estado, modelo, anunciosListos)
+                Pantalla.Favoritas -> PantallaDeFavoritas(estado, modelo)
                 Pantalla.Ajustes -> PantallaDeAjustes(estado, modelo)
 
                 is Pantalla.Formulario -> PantallaDeFormulario(estado, modelo, pantalla.recetaId)

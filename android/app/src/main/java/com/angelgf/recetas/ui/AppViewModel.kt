@@ -32,12 +32,14 @@ sealed interface Pantalla {
     data object Recetario : Pantalla
     data object Busqueda : Pantalla
     data object Ajustes : Pantalla
+    data object Favoritas : Pantalla
     data class Ficha(val recetaId: String) : Pantalla
 
     /** Crear una receta, o editar una existente si trae identificador. */
     data class Formulario(val recetaId: String? = null) : Pantalla
 }
 
+@Suppress("ArrayInDataClass")
 data class EstadoDeLaApp(
     val pantalla: Pantalla = Pantalla.Sesion,
     val cargando: Boolean = false,
@@ -54,6 +56,22 @@ data class EstadoDeLaApp(
     /** Borrador de una importación, para precargar el formulario. */
     val borrador: PeticionDeReceta? = null,
     val origenDelBorrador: String? = null,
+
+    /**
+     * Foto de la receta importada (027), ya descargada y lista para subirse en
+     * cuanto el usuario guarde el formulario. `null` si no había o no se pudo traer.
+     */
+    val imagenDelBorrador: ByteArray? = null,
+
+    /** Recetas marcadas como favoritas (021), para `Pantalla.Favoritas`. */
+    val favoritas: List<ResumenDeReceta> = emptyList(),
+
+    /**
+     * Índice de la foto abierta en el visor (022), sobre `receta.fotos`. `null`
+     * significa que el visor está cerrado: es un overlay sobre la ficha, no una
+     * pantalla a la que se navega.
+     */
+    val fotoAbierta: Int? = null,
 
     /** Receta que se está editando, ya cargada. */
     val recetaAEditar: RespuestaDeReceta? = null,
@@ -153,6 +171,22 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
     fun solicitarContrasena(correo: String) = pedirYAvisar { api.solicitarContrasena(correo.trim()) }
 
     /**
+     * Cambiar la contraseña con la sesión iniciada (023). Se queda en Ajustes,
+     * igual que en la web: es una sección más de esa pantalla, no un sitio aparte.
+     */
+    fun cambiarContrasena(contrasenaActual: String, contrasenaNueva: String) {
+        lanzar {
+            when (val resultado = api.cambiarContrasena(contrasenaActual, contrasenaNueva)) {
+                is Resultado.Correcto -> _estado.update {
+                    it.copy(aviso = resultado.valor.ifBlank { "Contraseña cambiada." }, error = null)
+                }
+                is Resultado.Fallo -> _estado.update { it.copy(error = resultado.mensaje) }
+                Resultado.SesionCaducada -> volverAlInicioDeSesion(null)
+            }
+        }
+    }
+
+    /**
      * Llega desde el enlace del correo. El token viaja en la dirección; la
      * contraseña se manda después, en el cuerpo de la petición.
      */
@@ -214,6 +248,21 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
     fun irAAjustes() =
         _estado.update { it.copy(pantalla = Pantalla.Ajustes, error = null, aviso = null) }
 
+    fun irAFavoritas() {
+        _estado.update { it.copy(pantalla = Pantalla.Favoritas, error = null) }
+        cargarFavoritas()
+    }
+
+    private fun cargarFavoritas() {
+        lanzar {
+            when (val resultado = api.misFavoritas()) {
+                is Resultado.Correcto -> _estado.update { it.copy(favoritas = resultado.valor) }
+                is Resultado.Fallo -> _estado.update { it.copy(error = resultado.mensaje) }
+                Resultado.SesionCaducada -> volverAlInicioDeSesion(null)
+            }
+        }
+    }
+
     fun irACrearReceta() =
         _estado.update {
             it.copy(
@@ -222,6 +271,7 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
                 aviso = null,
                 borrador = null,
                 origenDelBorrador = null,
+                imagenDelBorrador = null,
                 recetaAEditar = null
             )
         }
@@ -233,7 +283,8 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
                 error = null,
                 aviso = null,
                 recetaAEditar = receta,
-                borrador = null
+                borrador = null,
+                imagenDelBorrador = null
             )
         }
 
@@ -243,7 +294,8 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
                 pantalla = Pantalla.Ficha(id),
                 receta = if (raciones == null) null else it.receta,
                 error = null,
-                aviso = null
+                aviso = null,
+                fotoAbierta = if (raciones == null) null else it.fotoAbierta
             )
         }
 
@@ -282,11 +334,12 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
         }
     }
 
-    fun buscar(nombre: String, ingredientes: String) {
-        val lista = ingredientes.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+    fun buscar(nombre: String, ingredientes: String, tipoDePlato: String?, etiquetas: String) {
+        val listaDeIngredientes = ingredientes.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val listaDeEtiquetas = etiquetas.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
         lanzar {
-            when (val resultado = api.buscar(nombre, lista)) {
+            when (val resultado = api.buscar(nombre, listaDeIngredientes, tipoDePlato, listaDeEtiquetas)) {
                 is Resultado.Correcto -> _estado.update {
                     it.copy(
                         resultados = resultado.valor.resultados,
@@ -308,6 +361,12 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
                 if (recetaId == null) {
                     when (val creada = api.crearReceta(peticion)) {
                         is Resultado.Correcto -> {
+                            // La foto importada (027) no viaja con la receta: el
+                            // servidor no la guarda hasta que la receta existe, así
+                            // que se sube justo ahora, con el mismo endpoint que
+                            // una foto elegida a mano.
+                            _estado.value.imagenDelBorrador?.let { api.subirFoto(creada.valor.id, it) }
+
                             abrirReceta(creada.valor.id)
                             return@lanzar
                         }
@@ -371,6 +430,47 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
         }
     }
 
+    /** Marca o desmarca la receta abierta como favorita (021). */
+    fun cambiarFavorita(recetaId: String, marcar: Boolean) {
+        lanzar {
+            val resultado = if (marcar) api.marcarFavorita(recetaId) else api.desmarcarFavorita(recetaId)
+
+            when (resultado) {
+                is Resultado.Correcto -> recargarFicha(recetaId)
+                is Resultado.Fallo -> _estado.update { it.copy(error = resultado.mensaje) }
+                Resultado.SesionCaducada -> volverAlInicioDeSesion(null)
+            }
+        }
+    }
+
+    // ------------------------------------------------------------- Visor
+
+    /** Abre el visor (022) sobre la foto de ese índice en `receta.fotos`. */
+    fun abrirFoto(indice: Int) = _estado.update { it.copy(fotoAbierta = indice) }
+
+    fun cerrarFoto() = _estado.update { it.copy(fotoAbierta = null) }
+
+    fun fotoAnterior() {
+        val total = _estado.value.receta?.fotos?.size ?: return
+        _estado.update { it.copy(fotoAbierta = it.fotoAbierta?.let { i -> (i - 1 + total) % total }) }
+    }
+
+    fun fotoSiguiente() {
+        val total = _estado.value.receta?.fotos?.size ?: return
+        _estado.update { it.copy(fotoAbierta = it.fotoAbierta?.let { i -> (i + 1) % total }) }
+    }
+
+    /** Elige la foto abierta como portada (025). El visor se queda abierto: tiene sentido seguir mirándola. */
+    fun hacerPortada(recetaId: String, fotoId: String) {
+        lanzar {
+            when (val resultado = api.elegirPortada(recetaId, fotoId)) {
+                is Resultado.Correcto -> recargarFicha(recetaId)
+                is Resultado.Fallo -> _estado.update { it.copy(error = resultado.mensaje) }
+                Resultado.SesionCaducada -> volverAlInicioDeSesion(null)
+            }
+        }
+    }
+
     fun subirFoto(recetaId: String, contenido: ByteArray) {
         lanzar {
             when (val resultado = api.subirFoto(recetaId, contenido)) {
@@ -410,7 +510,12 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
         lanzar {
             when (val resultado = api.importar(direccion.trim())) {
                 is Resultado.Correcto -> _estado.update {
-                    it.copy(borrador = aBorrador(resultado.valor), origenDelBorrador = resultado.valor.origen, error = null)
+                    it.copy(
+                        borrador = aBorrador(resultado.valor),
+                        origenDelBorrador = resultado.valor.origen,
+                        imagenDelBorrador = resultado.valor.imagen,
+                        error = null
+                    )
                 }
                 is Resultado.Fallo -> _estado.update { it.copy(error = resultado.mensaje) }
                 Resultado.SesionCaducada -> volverAlInicioDeSesion(null)

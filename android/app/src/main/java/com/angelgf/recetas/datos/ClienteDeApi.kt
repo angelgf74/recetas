@@ -146,6 +146,22 @@ class ClienteDeApi(
     suspend fun despublicar(id: String): Resultado<Unit> =
         envolver { sinContenido(http.delete("recetas/$id/publicacion")) }
 
+    // ----------------------------------------------------------- Favoritos
+
+    suspend fun misFavoritas(): Resultado<List<ResumenDeReceta>> = leer("recetas/favoritas")
+
+    suspend fun marcarFavorita(id: String): Resultado<Unit> =
+        envolver { sinContenido(http.put("recetas/$id/favorito")) }
+
+    suspend fun desmarcarFavorita(id: String): Resultado<Unit> =
+        envolver { sinContenido(http.delete("recetas/$id/favorito")) }
+
+    // -------------------------------------------------------------- Fotos
+
+    /** Elige qué foto representa a la receta en el recetario, la búsqueda y los favoritos (025). */
+    suspend fun elegirPortada(recetaId: String, fotoId: String): Resultado<Unit> =
+        envolver { sinContenido(http.put("recetas/$recetaId/fotos/$fotoId/portada")) }
+
     // ----------------------------------------------------------- Cuenta
 
     /**
@@ -160,6 +176,27 @@ class ClienteDeApi(
             }
 
             sinContenido(respuesta)
+        }
+
+    /**
+     * Cambiar la contraseña con la sesión iniciada, sabiendo la actual (023).
+     *
+     * A diferencia del restablecimiento por correo, aquí la API comprueba primero
+     * la contraseña actual: no hay ningún token de un solo uso que proteger de una
+     * errata en la nueva.
+     */
+    suspend fun cambiarContrasena(contrasenaActual: String, contrasenaNueva: String): Resultado<String> =
+        envolver {
+            val respuesta = http.put("yo/contrasena") {
+                contentType(ContentType.Application.Json)
+                setBody(PeticionDeCambioDeContrasena(contrasenaActual, contrasenaNueva))
+            }
+
+            if (respuesta.status.isSuccess()) {
+                Resultado.Correcto(respuesta.body<RespuestaDeError>().mensaje.orEmpty())
+            } else {
+                Resultado.Fallo(mensajeDeError(respuesta))
+            }
         }
 
     // -------------------------------------------------------- Denuncias
@@ -229,14 +266,21 @@ class ClienteDeApi(
             }
         }
 
-    suspend fun buscar(nombre: String, ingredientes: List<String>): Resultado<RespuestaDeBusqueda> =
+    suspend fun buscar(
+        nombre: String,
+        ingredientes: List<String>,
+        tipoDePlato: String? = null,
+        etiquetas: List<String> = emptyList()
+    ): Resultado<RespuestaDeBusqueda> =
         envolver {
             val respuesta = http.get("recetas/busqueda") {
                 if (nombre.isNotBlank()) parameter("nombre", nombre)
+                if (!tipoDePlato.isNullOrBlank()) parameter("tipo", tipoDePlato)
 
-                // El parámetro se repite, no se separa por comas: es como lo
-                // espera la API desde la feature 006.
+                // Los dos se repiten, no se separan por comas: es como lo espera la
+                // API desde la feature 006 (ingrediente) y la 024 (etiqueta).
                 ingredientes.filter { it.isNotBlank() }.forEach { parameter("ingrediente", it) }
+                etiquetas.filter { it.isNotBlank() }.forEach { parameter("etiqueta", it) }
             }
 
             traducir(respuesta)

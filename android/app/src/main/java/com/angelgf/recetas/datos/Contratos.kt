@@ -52,7 +52,14 @@ data class LineaDeIngredienteRespuesta(
 )
 
 @Serializable
-data class FotoRespuesta(val id: String, val tipo: String, val tamanoEnBytes: Long = 0)
+data class FotoRespuesta(
+    val id: String,
+    val tipo: String,
+    val tamanoEnBytes: Long = 0,
+
+    /** Si es la que representa a la receta en el recetario, la búsqueda y los favoritos (025). */
+    val esPortada: Boolean = false
+)
 
 @Serializable
 data class RespuestaDeReceta(
@@ -72,7 +79,13 @@ data class RespuestaDeReceta(
      * autor: solo el responsable del servicio. Lo decide el servidor, porque
      * quien modera es configuracion suya y esta aplicacion no la conoce.
      */
-    val puedoRetirarla: Boolean = false
+    val puedoRetirarla: Boolean = false,
+
+    /** Si quien pregunta tiene esta receta en sus favoritos (021). Dato de quien mira, no de la receta. */
+    val esFavorita: Boolean = false,
+
+    /** Palabras libres de la receta (024), ya normalizadas por el servidor. */
+    val etiquetas: List<String> = emptyList()
 )
 
 @Serializable
@@ -99,19 +112,30 @@ data class PeticionDeReceta(
     val tipoDePlato: String,
     val elaboracion: String,
     val ingredientes: List<LineaDeIngredientePeticion>,
-    val raciones: Int? = null
+    val raciones: Int? = null,
+
+    /** Palabras libres (024), complemento de `tipoDePlato`, no obligatorio. */
+    val etiquetas: List<String> = emptyList()
 )
 
 @Serializable
 data class PeticionDeImportacion(val direccion: String)
 
+@Suppress("ArrayInDataClass")
 @Serializable
 data class RespuestaDeImportacion(
     val nombre: String,
     val elaboracion: String,
     val raciones: Int? = null,
     val ingredientes: List<LineaDeIngredientePeticion> = emptyList(),
-    val origen: String
+    val origen: String,
+
+    /**
+     * La foto de la receta, ya descargada y sin metadatos por el servidor (027), o
+     * `null` si la página no declaraba ninguna o no se pudo traer. Se sube con
+     * `subirFoto` justo después de crear la receta desde este borrador.
+     */
+    val imagen: ByteArray? = null
 )
 
 @Serializable
@@ -137,3 +161,7 @@ data class PeticionDeDenuncia(val motivo: String, val comentario: String? = null
 
 @Serializable
 data class PeticionDeBaja(val contrasena: String)
+
+/** Cambiar la contraseña con la sesión iniciada, sabiendo la actual (023). */
+@Serializable
+data class PeticionDeCambioDeContrasena(val contrasenaActual: String, val contrasenaNueva: String)

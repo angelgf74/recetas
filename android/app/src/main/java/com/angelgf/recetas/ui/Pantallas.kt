@@ -1,9 +1,12 @@
 package com.angelgf.recetas.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,9 +14,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -35,10 +42,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.angelgf.recetas.BuildConfig
 import com.angelgf.recetas.datos.RespuestaDeReceta
@@ -193,62 +205,74 @@ fun PantallaDeFicha(estado: EstadoDeLaApp, modelo: AppViewModel, alElegirFoto: (
 
     val receta = estado.receta
 
-    Column(Modifier.fillMaxSize()) {
-        Barra(titulo = receta?.nombre ?: "Receta", modelo = modelo, atras = { modelo.irAlRecetario() })
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Barra(titulo = receta?.nombre ?: "Receta", modelo = modelo, atras = { modelo.irAlRecetario() })
 
-        estado.error?.let { Aviso(it, esError = true) }
-        estado.aviso?.let { Aviso(it, esError = false) }
+            estado.error?.let { Aviso(it, esError = true) }
+            estado.aviso?.let { Aviso(it, esError = false) }
 
-        if (receta == null) {
-            if (estado.cargando) Cargando()
-            return@Column
-        }
-
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    Etiquetas.deTipo(receta.tipoDePlato)
-                        + (receta.raciones?.let { " · $it ${if (it == 1) "ración" else "raciones"}" } ?: ""),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                if (receta.visibilidad == "Publica") {
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "Publicada",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            // Todas las fotos, no solo la primera.
-            receta.fotos.forEach { foto ->
-                Spacer(Modifier.height(12.dp))
-                ImagenDeLaApi(
-                    cargar = { modelo.foto(receta.id, foto.id) },
-                    clave = "${receta.id}:${foto.id}",
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                if (receta.esMia) {
-                    ConfirmarAccion(
-                        texto = "Borrar foto",
-                        pregunta = "¿Borrar esta foto? No se puede deshacer.",
-                        alConfirmar = { modelo.borrarFoto(receta.id, foto.id) }
-                    )
-                }
-            }
-
-            if (receta.esMia) {
-                Spacer(Modifier.height(16.dp))
-                AccionesDeLaReceta(receta, modelo, alElegirFoto)
+            if (receta == null) {
+                if (estado.cargando) Cargando()
             } else {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            Etiquetas.deTipo(receta.tipoDePlato)
+                                + (receta.raciones?.let { " · $it ${if (it == 1) "ración" else "raciones"}" } ?: ""),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        if (receta.visibilidad == "Publica") {
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "Publicada",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
+                    if (receta.etiquetas.isNotEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            receta.etiquetas.joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    // Miniaturas, no las fotos enteras: la ganancia real del visor
+                    // (022) es que la ficha deja de descargar cada archivo completo
+                    // solo para enseñar la receta.
+                    if (receta.fotos.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        TiraDeFotos(receta, modelo)
+                    }
+
+                    // El favorito va antes de las acciones de autor y fuera de
+                    // ellas: está para todo el que pueda ver la receta, incluida
+                    // la propia. Con texto y no solo un corazón: un corazón suelto
+                    // se lee como "me gusta", y esto no le cuenta nada a nadie.
+                    Spacer(Modifier.height(16.dp))
+                    OutlinedButton(onClick = { modelo.cambiarFavorita(receta.id, !receta.esFavorita) }) {
+                        Text(if (receta.esFavorita) "Quitar de favoritos" else "Guardar en favoritos")
+                    }
+                    Text(
+                        "Tus favoritos son privados: nadie más los ve.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    if (receta.esMia) {
+                        Spacer(Modifier.height(16.dp))
+                        AccionesDeLaReceta(receta, modelo, alElegirFoto)
+                    } else {
                 Spacer(Modifier.height(12.dp))
                 Text(
                     "Esta receta la ha compartido otra persona.",
@@ -305,8 +329,163 @@ fun PantallaDeFicha(estado: EstadoDeLaApp, modelo: AppViewModel, alElegirFoto: (
                     Text(paso, modifier = Modifier.padding(bottom = 12.dp))
                 }
 
-            Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(24.dp))
+                }
+            }
         }
+
+        if (receta != null) {
+            estado.fotoAbierta?.let { indice -> VisorDeFotos(receta, indice, modelo) }
+        }
+    }
+}
+
+/**
+ * Tira de miniaturas de la ficha (022). Tocar una abre el visor a pantalla
+ * completa; solo entonces se pide la foto entera.
+ */
+@Composable
+private fun TiraDeFotos(receta: RespuestaDeReceta, modelo: AppViewModel) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        itemsIndexed(receta.fotos, key = { _, foto -> foto.id }) { indice, foto ->
+            Box(Modifier.clickable { modelo.abrirFoto(indice) }) {
+                MiniaturaDeReceta(
+                    cargar = { modelo.miniatura(receta.id, foto.id) },
+                    clave = "mini:${receta.id}:${foto.id}",
+                    lado = 88.dp
+                )
+
+                if (foto.esPortada) {
+                    Text(
+                        "★",
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(2.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Foto a tamaño completo sobre la ficha (022 y 025), overlay sobre la
+ * pantalla en lugar de una `Pantalla` a la que se navega.
+ */
+@Composable
+private fun VisorDeFotos(receta: RespuestaDeReceta, indiceAbierto: Int, modelo: AppViewModel) {
+    val fotos = receta.fotos
+    if (fotos.isEmpty()) return
+
+    val indice = indiceAbierto.coerceIn(0, fotos.size - 1)
+    val foto = fotos[indice]
+    val hayVarias = fotos.size > 1
+    var confirmandoBorrado by remember(foto.id) { mutableStateOf(false) }
+
+    BackHandler { modelo.cerrarFoto() }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.92f))
+            // Solo el fondo cierra: sin esta parada, pulsar «siguiente» cerraría el visor.
+            .clickable(
+                indication = null,
+                interactionSource = remember { MutableInteractionSource() }
+            ) { modelo.cerrarFoto() }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp)
+                .clickable(
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() }
+                ) {}
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Foto ${indice + 1} de ${fotos.size}",
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
+                )
+
+                if (receta.esMia && !foto.esPortada) {
+                    BotonDeVisor("★", "Hacer portada") { modelo.hacerPortada(receta.id, foto.id) }
+                }
+
+                if (receta.esMia) {
+                    BotonDeVisor("🗑", "Borrar foto") { confirmandoBorrado = true }
+                }
+
+                BotonDeVisor("×", "Cerrar") { modelo.cerrarFoto() }
+            }
+
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                ImagenDeLaApi(
+                    cargar = { modelo.foto(receta.id, foto.id) },
+                    clave = "grande:${receta.id}:${foto.id}",
+                    esquinas = 0.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = if (hayVarias) 48.dp else 0.dp)
+                )
+
+                if (hayVarias) {
+                    BotonDeVisor(
+                        "‹", "Foto anterior",
+                        modifier = Modifier.align(Alignment.CenterStart)
+                    ) { modelo.fotoAnterior() }
+
+                    BotonDeVisor(
+                        "›", "Foto siguiente",
+                        modifier = Modifier.align(Alignment.CenterEnd)
+                    ) { modelo.fotoSiguiente() }
+                }
+            }
+        }
+    }
+
+    if (confirmandoBorrado) {
+        AlertDialog(
+            onDismissRequest = { confirmandoBorrado = false },
+            title = { Text("Borrar foto") },
+            text = { Text("¿Borrar esta foto? No se puede deshacer.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmandoBorrado = false
+                    modelo.borrarFoto(receta.id, foto.id)
+                    modelo.cerrarFoto()
+                }) { Text("Sí, borrar") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmandoBorrado = false }) { Text("Cancelar") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun BotonDeVisor(
+    texto: String,
+    descripcion: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .padding(4.dp)
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.15f))
+            .semantics { contentDescription = descripcion }
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(texto, color = Color.White, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -423,6 +602,8 @@ fun AvisoDeExito(mensaje: String) = Aviso(mensaje, esError = false)
 fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosListos: Boolean) {
     var nombre by rememberSaveable { mutableStateOf("") }
     var ingredientes by rememberSaveable { mutableStateOf("") }
+    var etiquetas by rememberSaveable { mutableStateOf("") }
+    var tipo by rememberSaveable { mutableStateOf("") }
 
     Column(Modifier.fillMaxSize()) {
         Barra(titulo = "Buscar", modelo = modelo, atras = { modelo.irAlRecetario() })
@@ -447,10 +628,30 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
                 modifier = Modifier.fillMaxWidth()
             )
 
+            Spacer(Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = etiquetas,
+                onValueChange = { etiquetas = it },
+                label = { Text("Etiquetas, separadas por comas") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Desplegable(
+                "Tipo de plato",
+                listOf("" to "Cualquiera") + TiposDePlato,
+                tipo,
+                Modifier.fillMaxWidth()
+            ) { tipo = it }
+
             Spacer(Modifier.height(12.dp))
 
             Button(
-                onClick = { modelo.buscar(nombre, ingredientes) },
+                onClick = { modelo.buscar(nombre, ingredientes, tipo.ifBlank { null }, etiquetas) },
                 enabled = !estado.cargando,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -486,6 +687,30 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
     }
 }
 
+// ------------------------------------------------------------------ Favoritas
+
+@Composable
+fun PantallaDeFavoritas(estado: EstadoDeLaApp, modelo: AppViewModel) {
+    Column(Modifier.fillMaxSize()) {
+        Barra(titulo = "Mis favoritas", modelo = modelo, atras = { modelo.irAlRecetario() })
+
+        estado.error?.let { Aviso(it, esError = true) }
+
+        Box(Modifier.weight(1f)) {
+            when {
+                estado.cargando && estado.favoritas.isEmpty() -> Cargando()
+
+                estado.favoritas.isEmpty() -> Vacio(
+                    "Todavía no has marcado ninguna receta como favorita.",
+                    "Ábrela y toca «Guardar en favoritos» para volver a encontrarla fácilmente."
+                )
+
+                else -> ListaDeRecetas(estado.favoritas, modelo)
+            }
+        }
+    }
+}
+
 // ------------------------------------------------------------------- Comunes
 
 @Composable
@@ -506,18 +731,24 @@ fun Barra(titulo: String, modelo: AppViewModel, atras: (() -> Unit)? = null) {
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 8.dp)
         )
 
         if (atras == null) {
-            TextButton(onClick = { modelo.irACrearReceta() }) { Text("Nueva") }
-            TextButton(onClick = { modelo.irABuscar() }) { Text("Buscar") }
+            // Relleno reducido: con cuatro botones (021 sumó "Favoritas"), el
+            // relleno por defecto de TextButton dejaba el título sin sitio.
+            val relleno = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
+
+            TextButton(onClick = { modelo.irACrearReceta() }, contentPadding = relleno) { Text("Nueva") }
+            TextButton(onClick = { modelo.irABuscar() }, contentPadding = relleno) { Text("Buscar") }
+            TextButton(onClick = { modelo.irAFavoritas() }, contentPadding = relleno) { Text("Favoritas") }
 
             // Cerrar sesión se movió a Ajustes para hacer sitio a las opciones de
             // privacidad, que Google exige que sean accesibles desde la aplicación.
-            TextButton(onClick = { modelo.irAAjustes() }) { Text("Ajustes") }
+            TextButton(onClick = { modelo.irAAjustes() }, contentPadding = relleno) { Text("Ajustes") }
         }
     }
 }

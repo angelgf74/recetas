@@ -63,6 +63,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
     **Nota sobre cómo se comprobó de verdad**, porque es una lección que vale para más que esta feature: los primeros tests contra `127.0.0.1` y direcciones internas fijas pasaban igual con protección que sin ella, porque en la máquina de desarrollo no hay nada escuchando ahí — "bloqueado" y "no hay nadie" dan el mismo resultado observable. El test que sí distingue levanta un servidor de verdad en bucle local, listo para responder, y comprueba que el descargador nunca llega a hablar con él. Comprobado saboteando el código a propósito: con un cliente sin protección, ese test falla; los de direcciones fijas no se enteran.
 
+28. **[028 · Android: al día con la web](../features/028-android-al-dia/spec.md)** — favoritos (021), visor de fotos (022), cambiar la contraseña con la sesión iniciada (023), etiquetas libres (024), elegir la foto de portada (025) y que la foto también se importe desde una URL (027), más los dos filtros de búsqueda —tipo de plato y etiqueta— que la 006 le dio a la web y Android nunca pidió. La 026 no exigió nada: la conversión de unidades la decide el servidor y Android ya sabía pintar kilogramos y litros. Mismo enfoque que la 014: la API no gana ni un endpoint, todo es cliente.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._
