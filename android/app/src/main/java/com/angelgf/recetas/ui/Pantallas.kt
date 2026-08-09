@@ -133,6 +133,7 @@ fun PantallaDeRecetario(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosLis
     Column(Modifier.fillMaxSize()) {
         Barra(titulo = "Mi recetario", modelo = modelo)
 
+        estado.cacheDelRecetario?.let { AvisoDeSinConexion(it) }
         estado.error?.let { Aviso(it, esError = true) }
 
         // weight(1f) para que la lista se quede con todo el alto sobrante y el
@@ -217,6 +218,7 @@ fun PantallaDeFicha(estado: EstadoDeLaApp, modelo: AppViewModel, alElegirFoto: (
         Column(Modifier.fillMaxSize()) {
             Barra(titulo = receta?.nombre ?: "Receta", modelo = modelo, atras = { modelo.irAlRecetario() })
 
+            estado.cacheDeLaFicha?.let { AvisoDeSinConexion(it) }
             estado.error?.let { Aviso(it, esError = true) }
             estado.aviso?.let { Aviso(it, esError = false) }
 
@@ -783,6 +785,29 @@ private fun Aviso(mensaje: String, esError: Boolean) {
             .background(colorFondo, RoundedCornerShape(8.dp))
             .padding(12.dp),
         style = MaterialTheme.typography.bodyMedium
+    )
+}
+
+/**
+ * "Sin conexión · visto el DD/MM" (031). Aparece cuando la pantalla enseña una
+ * copia guardada porque la petición a la red ha fallado, nunca antes de
+ * intentarla.
+ */
+@Composable
+private fun AvisoDeSinConexion(guardadoEl: Long) {
+    val fecha = remember(guardadoEl) {
+        java.text.SimpleDateFormat("dd/MM", java.util.Locale.forLanguageTag("es")).format(java.util.Date(guardadoEl))
+    }
+
+    Text(
+        text = "Sin conexión · visto el $fecha",
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(8.dp))
+            .padding(12.dp),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSecondaryContainer
     )
 }
 

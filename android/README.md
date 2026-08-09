@@ -88,6 +88,19 @@ buscar por tipo de plato y por etiqueta. La conversión de unidades al escalar
 (026) no pidió nada aquí: la decide el servidor y Android ya sabía pintar
 kilogramos y litros.
 
+## Sin conexión (031)
+
+El recetario y cada receta que se abre se guardan en el dispositivo —texto y
+miniaturas, nunca fotos a tamaño completo—. Si una petición a la API falla, la
+pantalla enseña la última copia guardada con un aviso ("Sin conexión · visto
+el DD/MM") en vez de quedarse en blanco. Es solo repliegue: la aplicación pide
+red siempre primero, y la copia guardada solo entra si esa petición ya ha
+fallado. Sin escalado offline ni escritura offline; ver el detalle y lo que
+queda fuera en `spec/features/031-android-sin-conexion/spec.md`.
+
+Cerrar sesión y borrar la cuenta limpian esta copia, para que otra cuenta en
+el mismo dispositivo no la herede sin red.
+
 ### Enlaces de aplicación
 
 El enlace del correo del alta y del restablecimiento abre la aplicación en lugar

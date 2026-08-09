@@ -69,6 +69,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
 30. **[030 · Exportar los favoritos](../features/030-exportar-favoritos/spec.md)** — `datos.json` (019) suma una lista `favoritos` con nombre y tipo de plato de cada receta marcada, propia o ajena. Resuelve la tensión que el backlog dejó anotada sin decidir: solo el identificador no sirve de nada, la receta entera sería colarle a alguien el trabajo de otra persona en su propio paquete. La resolución es el término medio —lo mismo que ya ve cualquiera con acceso a la receta, nunca su contenido—, y el `LEEME.txt` se precisa para decirlo así. Reutiliza `ListarFavoritasAsync` (021) tal cual: mismo filtro de visibilidad, sin consulta nueva.
 
+31. **[031 · Android sin conexión](../features/031-android-sin-conexion/spec.md)** — el recetario y cada receta que se abre se guardan en el dispositivo —texto y miniaturas, nunca fotos a tamaño completo—, y si una petición falla se enseña la copia guardada con un aviso de cuándo se guardó. Solo repliegue tras un fallo, nunca un modo aparte; sin escalado offline, porque el redondeo es del servidor (010) y enseñarlo sin haberlo vuelto a pedir sería mentir sobre las cantidades. Cerrar sesión y borrar la cuenta limpian la copia, para que una cuenta nueva en el mismo dispositivo no herede sin red lo de la anterior. Probado en el dispositivo real con wifi y datos apagados de verdad.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._
@@ -152,11 +154,6 @@ buenas prácticas en abstracto._
 - **Cerrar sesiones al cambiar la contraseña** — hoy un JWT emitido antes del cambio sigue valiendo hasta siete días. Exige comprobar algo en la base de datos en cada petición (marca de versión de credenciales o lista de revocación), justo lo que la 002 evitó. Valorarlo junto con los tokens de refresco.
 - **Más formatos de marcado al importar** (microdatos, RDFa) y páginas que montan la receta con JavaScript. Hoy solo se lee JSON-LD.
 
-- **Android sin conexión.** Es la mejora de producto con más recorrido: un
-  recetario se usa **en la cocina**, que es donde peor llega el wifi, y hoy sin
-  red no se ve ni una receta ya consultada. Guardar en el dispositivo lo que se
-  ha abierto —texto y miniatura— cubre el caso real sin sincronización completa.
-  Obliga a decidir qué se enseña cuando lo local está desactualizado.
 
 - **La clave primaria se llama `"Id"` y el resto de columnas van en snake_case.**
   La configuración de EF renombró todo menos la clave, así que PostgreSQL la

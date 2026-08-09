@@ -3,6 +3,7 @@ package com.angelgf.recetas
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import java.io.File
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -26,6 +27,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.angelgf.recetas.datos.AlmacenLocal
+import com.angelgf.recetas.datos.CacheEnDisco
 import com.angelgf.recetas.datos.ClienteDeApi
 import com.angelgf.recetas.datos.SesionLocal
 import com.angelgf.recetas.ui.AppViewModel
@@ -59,13 +62,19 @@ class MainActivity : ComponentActivity() {
             sesion = SesionLocal(applicationContext)
         )
 
+        // Directorio propio de la aplicación: nadie más lo lee, y desaparece solo
+        // si se desinstala. `filesDir` y no la caché del sistema porque esto no es
+        // desechable a discreción por el sistema operativo: es lo único que
+        // permite abrir una receta sin red.
+        val cache = CacheEnDisco(File(applicationContext.filesDir, "cache_sin_conexion"))
+
         setContent {
             TemaDeRecetas {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    val modelo: AppViewModel = viewModel(factory = FabricaDeAppViewModel(api))
+                    val modelo: AppViewModel = viewModel(factory = FabricaDeAppViewModel(api, cache))
                     Aplicacion(modelo, enlaceDeEntrada) { enlaceDeEntrada = null }
                 }
             }
@@ -154,7 +163,10 @@ private fun Aplicacion(modelo: AppViewModel, enlace: Uri?, alConsumirEnlace: () 
     }
 }
 
-private class FabricaDeAppViewModel(private val api: ClienteDeApi) : ViewModelProvider.Factory {
+private class FabricaDeAppViewModel(
+    private val api: ClienteDeApi,
+    private val cache: AlmacenLocal
+) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
-    override fun <T : ViewModel> create(modelClass: Class<T>): T = AppViewModel(api) as T
+    override fun <T : ViewModel> create(modelClass: Class<T>): T = AppViewModel(api, cache) as T
 }

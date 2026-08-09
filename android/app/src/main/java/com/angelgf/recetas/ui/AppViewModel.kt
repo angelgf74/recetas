@@ -2,6 +2,7 @@ package com.angelgf.recetas.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.angelgf.recetas.datos.AlmacenLocal
 import com.angelgf.recetas.datos.ClienteDeApi
 import com.angelgf.recetas.datos.PeticionDeReceta
 import com.angelgf.recetas.datos.RespuestaDeIdentidad
@@ -86,10 +87,19 @@ data class EstadoDeLaApp(
     val denunciadas: Set<String> = emptySet(),
 
     /** Quién ha iniciado sesión y cuánto tiene dentro. Lo usa la pantalla de Ajustes. */
-    val identidad: RespuestaDeIdentidad? = null
+    val identidad: RespuestaDeIdentidad? = null,
+
+    /**
+     * Cuándo se guardó el recetario que se está viendo (031), si es una copia sin
+     * conexión y no lo que acaba de traer la red. `null` en el caso normal.
+     */
+    val cacheDelRecetario: Long? = null,
+
+    /** Lo mismo que [cacheDelRecetario], pero para la receta abierta. */
+    val cacheDeLaFicha: Long? = null
 )
 
-class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
+class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLocal) : ViewModel() {
 
     private val _estado = MutableStateFlow(
         EstadoDeLaApp(pantalla = if (api.haySesion()) Pantalla.Recetario else Pantalla.Sesion)
@@ -118,6 +128,11 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
 
     fun cerrarSesion() {
         api.cerrarSesion()
+
+        // Sin esto, otra cuenta que entrara después en el mismo dispositivo vería
+        // sin red el recetario de quien lo usó antes (031).
+        cache.limpiar()
+
         _estado.value = EstadoDeLaApp(pantalla = Pantalla.Sesion)
     }
 
@@ -153,8 +168,10 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
         lanzar {
             when (val resultado = api.borrarMiCuenta(contrasena)) {
                 is Resultado.Correcto -> {
-                    // La cuenta ya no existe: el testigo que queda apunta a nada.
+                    // La cuenta ya no existe: el testigo que queda apunta a nada,
+                    // y lo mismo la copia sin conexión (031).
                     api.cerrarSesion()
+                    cache.limpiar()
                     _estado.value = EstadoDeLaApp(
                         pantalla = Pantalla.Sesion,
                         aviso = "Tu cuenta se ha borrado."
@@ -295,16 +312,43 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
                 receta = if (raciones == null) null else it.receta,
                 error = null,
                 aviso = null,
-                fotoAbierta = if (raciones == null) null else it.fotoAbierta
+                fotoAbierta = if (raciones == null) null else it.fotoAbierta,
+                cacheDeLaFicha = if (raciones == null) null else it.cacheDeLaFicha
             )
         }
 
         lanzar {
             when (val resultado = api.receta(id, raciones)) {
-                is Resultado.Correcto -> _estado.update {
-                    it.copy(receta = resultado.valor, racionesMostradas = resultado.valor.racionesMostradas)
+                is Resultado.Correcto -> {
+                    // Solo se guarda la versión sin escalar: es la que tiene
+                    // sentido volver a enseñar sin red (031). Un escalado no se
+                    // guarda ni se sirve desde caché (ver spec, "qué NO se puede
+                    // hacer sin conexión").
+                    if (raciones == null) cache.guardarReceta(resultado.valor)
+
+                    _estado.update {
+                        it.copy(
+                            receta = resultado.valor,
+                            racionesMostradas = resultado.valor.racionesMostradas,
+                            cacheDeLaFicha = null
+                        )
+                    }
                 }
-                is Resultado.Fallo -> _estado.update { it.copy(error = resultado.mensaje) }
+                is Resultado.Fallo -> {
+                    val cacheada = if (raciones == null) cache.leerReceta(id) else null
+
+                    if (cacheada != null) {
+                        _estado.update {
+                            it.copy(
+                                receta = cacheada.receta,
+                                racionesMostradas = cacheada.receta.racionesMostradas,
+                                cacheDeLaFicha = cacheada.guardadoEl
+                            )
+                        }
+                    } else {
+                        _estado.update { it.copy(error = resultado.mensaje) }
+                    }
+                }
                 Resultado.SesionCaducada -> volverAlInicioDeSesion(null)
             }
         }
@@ -327,8 +371,21 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
     fun cargarRecetario() {
         lanzar {
             when (val resultado = api.misRecetas()) {
-                is Resultado.Correcto -> _estado.update { it.copy(recetas = resultado.valor, error = null) }
-                is Resultado.Fallo -> _estado.update { it.copy(error = resultado.mensaje) }
+                is Resultado.Correcto -> {
+                    cache.guardarRecetario(resultado.valor)
+                    _estado.update { it.copy(recetas = resultado.valor, error = null, cacheDelRecetario = null) }
+                }
+                is Resultado.Fallo -> {
+                    val cacheado = cache.leerRecetario()
+
+                    if (cacheado != null) {
+                        _estado.update {
+                            it.copy(recetas = cacheado.recetas, error = null, cacheDelRecetario = cacheado.guardadoEl)
+                        }
+                    } else {
+                        _estado.update { it.copy(error = resultado.mensaje) }
+                    }
+                }
                 Resultado.SesionCaducada -> volverAlInicioDeSesion(null)
             }
         }
@@ -552,7 +609,23 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
 
     // ------------------------------------------------------------ Fotos
 
-    suspend fun miniatura(recetaId: String, fotoId: String): ByteArray? = api.miniatura(recetaId, fotoId)
+    /**
+     * Pide la miniatura a la API; si trae bytes, los guarda para poder repetirlos
+     * sin red (031). Si falla, recurre a lo guardado antes de rendirse.
+     *
+     * Sin fotos a tamaño completo: el alcance de la 031 es solo texto y
+     * miniaturas, así que [foto] no pasa por aquí.
+     */
+    suspend fun miniatura(recetaId: String, fotoId: String): ByteArray? {
+        val bytes = api.miniatura(recetaId, fotoId)
+
+        if (bytes != null) {
+            cache.guardarMiniatura(recetaId, fotoId, bytes)
+            return bytes
+        }
+
+        return cache.leerMiniatura(recetaId, fotoId)
+    }
 
     suspend fun foto(recetaId: String, fotoId: String): ByteArray? = api.foto(recetaId, fotoId)
 
