@@ -53,6 +53,7 @@ public sealed class RepositorioDeRecetasEnMemoria(
         Guid usuarioId,
         CriteriosDeBusqueda criterios,
         int maximo,
+        int desde = 0,
         CancellationToken cancelacion = default)
     {
         var visibles = _recetas.Where(receta => receta.PuedeVerla(usuarioId));
@@ -79,6 +80,7 @@ public sealed class RepositorioDeRecetasEnMemoria(
         return Task.FromResult<IReadOnlyCollection<Receta>>(
             visibles
                 .OrderByDescending(receta => receta.FechaDeModificacion)
+                .Skip(desde)
                 .Take(maximo + 1)
                 .ToList());
     }

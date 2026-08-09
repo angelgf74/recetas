@@ -69,6 +69,7 @@ public sealed class RepositorioDeRecetasEf(RecetasDbContext contexto) : IReposit
         Guid usuarioId,
         CriteriosDeBusqueda criterios,
         int maximo,
+        int desde = 0,
         CancellationToken cancelacion = default)
     {
         // El filtro de visibilidad es LO PRIMERO y va en la consulta.
@@ -119,7 +120,9 @@ public sealed class RepositorioDeRecetasEf(RecetasDbContext contexto) : IReposit
             // Va al final para no estorbar a los filtros de arriba.
             .Include(receta => receta.Fotos)
             .OrderByDescending(receta => receta.FechaDeModificacion)
-            // Uno más que el tope: si vuelve, es que hay recorte.
+            // Salta las páginas ya vistas (029) y pide uno más que el tope de esta
+            // página: si vuelve, es que hay recorte.
+            .Skip(desde)
             .Take(maximo + 1)
             .ToListAsync(cancelacion);
     }

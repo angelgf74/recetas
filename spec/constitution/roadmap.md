@@ -65,6 +65,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
 28. **[028 · Android: al día con la web](../features/028-android-al-dia/spec.md)** — favoritos (021), visor de fotos (022), cambiar la contraseña con la sesión iniciada (023), etiquetas libres (024), elegir la foto de portada (025) y que la foto también se importe desde una URL (027), más los dos filtros de búsqueda —tipo de plato y etiqueta— que la 006 le dio a la web y Android nunca pidió. La 026 no exigió nada: la conversión de unidades la decide el servidor y Android ya sabía pintar kilogramos y litros. Mismo enfoque que la 014: la API no gana ni un endpoint, todo es cliente.
 
+29. **[029 · Paginar la búsqueda](../features/029-paginar-busqueda/spec.md)** — `GET /recetas/busqueda` admite `desde`, un desplazamiento para pedir la página siguiente sin cambiar el tope de 50 por respuesta. La 006 lo dejó anotado como "la mitad barata del problema... entra cuando el tope moleste". Web y Android sustituyen el aviso de "afina la búsqueda" por un botón "Cargar más" que suma a lo ya visto; volver a buscar con otro criterio sí sustituye y vuelve a `desde=0`. Sin cursor por fecha+identificador a propósito: un desplazamiento simple puede saltarse o repetir una fila si algo se edita entre páginas, aceptado porque no compensa la complejidad al volumen actual.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._
@@ -163,8 +165,6 @@ buenas prácticas en abstracto._
 
 - **Actualizar ImageSharp a la 4.0, cuando llegue la licencia comunitaria.** Solicitada el 8 de agosto de 2026; hay clave de prueba hasta el **6 de noviembre**. **No migrar antes de tener la definitiva**: la 4.0 no compila sin clave, así que hacerlo con la de prueba pone fecha de caducidad al build. Sin urgencia, además: la 3.1 sigue recibiendo parches de seguridad. Cuando toque, la clave va fuera del control de versiones —el repositorio es público— y hay que revisar los cambios de API.
 
-- **Paginar la búsqueda.** Hoy hay un tope de 50 resultados y un aviso de que se
-  recortó, que es la mitad barata del problema. Entra cuando ese tope moleste.
 - **Exportar los favoritos con el resto de los datos (019)** — hoy el paquete no los lleva. Un favorito ajeno es una referencia a contenido de otra persona: exportar solo identificadores no sirve de nada, y exportar los nombres metería contenido ajeno en el paquete de uno. Sale de la 021.
 
 - **Enviar sugerencias** — desde la aplicación a `POST https://gestorsugerencias-api.angelgf.com.es/api/sugerencias`. Tres decisiones antes de escribir código: **quién llama** (si el cliente, ese servicio necesita CORS; si la API, es una dependencia saliente y hay que decidir qué pasa cuando esté caída), **qué se envía** (si va el correo del usuario, es un tercero nuevo que entra en la tabla de la política de privacidad) y **cómo se autentica**, porque un buzón de sugerencias abierto es spam ajeno.

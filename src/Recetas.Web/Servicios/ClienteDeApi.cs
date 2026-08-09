@@ -281,11 +281,16 @@ public sealed class ClienteDeApi(HttpClient http)
 
     // ------------------------------------------------------------ Búsqueda
 
+    /// <param name="desde">
+    /// Desplazamiento para pedir la página siguiente (029). Por defecto 0, la
+    /// primera página.
+    /// </param>
     public Task<(ResultadoDeLlamada Resultado, RespuestaDeBusqueda? Busqueda)> BuscarAsync(
         string? nombre,
         IEnumerable<string> ingredientes,
         string? tipo,
-        IEnumerable<string>? etiquetas = null)
+        IEnumerable<string>? etiquetas = null,
+        int desde = 0)
     {
         var partes = new List<string>();
 
@@ -307,6 +312,11 @@ public sealed class ClienteDeApi(HttpClient http)
         if (!string.IsNullOrWhiteSpace(tipo))
         {
             partes.Add($"tipo={Uri.EscapeDataString(tipo)}");
+        }
+
+        if (desde > 0)
+        {
+            partes.Add($"desde={desde}");
         }
 
         var consulta = partes.Count > 0 ? "?" + string.Join("&", partes) : string.Empty;

@@ -205,17 +205,28 @@ public static class RecetasEndpoints
         return Results.Ok(recetas.Select(receta => AResumen(receta, usuarioId)));
     }
 
+    /// <param name="desde">
+    /// Desplazamiento para pedir la página siguiente (029): "sáltate los primeros
+    /// <c>desde</c> resultados". Por defecto 0, la primera página.
+    /// </param>
     private static async Task<IResult> BuscarAsync(
         ClaimsPrincipal usuario,
         GestionDeRecetas gestion,
         HttpRequest peticion,
         CancellationToken cancelacion,
         string? nombre = null,
-        string? tipo = null)
+        string? tipo = null,
+        int desde = 0)
     {
         if (!usuario.TryObtenerId(out var usuarioId))
         {
             return Results.Unauthorized();
+        }
+
+        // Se valida antes de tocar nada, mismo patrón que las raciones al escalar.
+        if (desde < 0)
+        {
+            return Results.BadRequest(new RespuestaDeError("Revisa los datos introducidos."));
         }
 
         TipoDePlato? tipoDePlato = null;
@@ -237,7 +248,7 @@ public static class RecetasEndpoints
 
         var criterios = CriteriosDeBusqueda.Crear(nombre, ingredientes!, tipoDePlato, etiquetas!);
 
-        var (resultados, hayMas) = await gestion.BuscarAsync(usuarioId, criterios, cancelacion);
+        var (resultados, hayMas) = await gestion.BuscarAsync(usuarioId, criterios, desde, cancelacion);
 
         return Results.Ok(new RespuestaDeBusqueda(
             resultados.Select(receta => AResumen(receta, usuarioId)).ToList(),

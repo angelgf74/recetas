@@ -248,6 +248,39 @@ public class BusquedaTests(ApiConPostgresFixture api) : IClassFixture<ApiConPost
         Assert.NotEmpty(resultado.Resultados);
     }
 
+    // ---------------------------------------------------------- Paginación
+
+    [Fact]
+    public async Task Desde_SaltaLosYaVistosEnLaPaginaAnterior()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+        var etiquetaUnica = $"pag-{Guid.NewGuid():N}";
+
+        await CrearConEtiquetasAsync(cliente, $"Primera {Guid.NewGuid():N}", [etiquetaUnica]);
+        await CrearConEtiquetasAsync(cliente, $"Segunda {Guid.NewGuid():N}", [etiquetaUnica]);
+        await CrearConEtiquetasAsync(cliente, $"Tercera {Guid.NewGuid():N}", [etiquetaUnica]);
+
+        var primeraPagina = await BuscarAsync(cliente, $"etiqueta={etiquetaUnica}&desde=0");
+        var segundaPagina = await BuscarAsync(cliente, $"etiqueta={etiquetaUnica}&desde=1");
+
+        Assert.Equal(3, primeraPagina.Resultados.Count);
+        Assert.Equal(2, segundaPagina.Resultados.Count);
+
+        // Lo primero de la página completa no debe volver a aparecer al saltarlo.
+        var primeroDeTodos = primeraPagina.Resultados.First().Nombre;
+        Assert.DoesNotContain(segundaPagina.Resultados, receta => receta.Nombre == primeroDeTodos);
+    }
+
+    [Fact]
+    public async Task DesdeNegativo_Responde400()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+
+        var respuesta = await cliente.GetAsync("/recetas/busqueda?desde=-1");
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+    }
+
     // ------------------------------------------------------------- Utilidades
 
     private static async Task<RespuestaDeBusqueda> BuscarAsync(HttpClient cliente, string consulta)

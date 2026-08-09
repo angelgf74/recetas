@@ -266,16 +266,22 @@ class ClienteDeApi(
             }
         }
 
+    /**
+     * @param desde Desplazamiento para pedir la página siguiente (029). Por
+     *   defecto 0, la primera página.
+     */
     suspend fun buscar(
         nombre: String,
         ingredientes: List<String>,
         tipoDePlato: String? = null,
-        etiquetas: List<String> = emptyList()
+        etiquetas: List<String> = emptyList(),
+        desde: Int = 0
     ): Resultado<RespuestaDeBusqueda> =
         envolver {
             val respuesta = http.get("recetas/busqueda") {
                 if (nombre.isNotBlank()) parameter("nombre", nombre)
                 if (!tipoDePlato.isNullOrBlank()) parameter("tipo", tipoDePlato)
+                if (desde > 0) parameter("desde", desde)
 
                 // Los dos se repiten, no se separan por comas: es como lo espera la
                 // API desde la feature 006 (ingrediente) y la 024 (etiqueta).

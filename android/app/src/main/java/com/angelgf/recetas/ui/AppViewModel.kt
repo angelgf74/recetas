@@ -334,15 +334,32 @@ class AppViewModel(private val api: ClienteDeApi) : ViewModel() {
         }
     }
 
-    fun buscar(nombre: String, ingredientes: String, tipoDePlato: String?, etiquetas: String) {
+    /**
+     * @param cargarMas Si es la página siguiente (029) en vez de una búsqueda
+     *   nueva: añade a `estado.resultados` en lugar de sustituirlo, y pide desde
+     *   cuántos resultados ya hay. Cambiar cualquier campo y volver a pulsar
+     *   "Buscar" es una búsqueda nueva, nunca esto.
+     */
+    fun buscar(
+        nombre: String,
+        ingredientes: String,
+        tipoDePlato: String?,
+        etiquetas: String,
+        cargarMas: Boolean = false
+    ) {
         val listaDeIngredientes = ingredientes.split(',').map { it.trim() }.filter { it.isNotEmpty() }
         val listaDeEtiquetas = etiquetas.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val desde = if (cargarMas) _estado.value.resultados?.size ?: 0 else 0
 
         lanzar {
-            when (val resultado = api.buscar(nombre, listaDeIngredientes, tipoDePlato, listaDeEtiquetas)) {
+            when (val resultado = api.buscar(nombre, listaDeIngredientes, tipoDePlato, listaDeEtiquetas, desde)) {
                 is Resultado.Correcto -> _estado.update {
                     it.copy(
-                        resultados = resultado.valor.resultados,
+                        resultados = if (cargarMas) {
+                            (it.resultados ?: emptyList()) + resultado.valor.resultados
+                        } else {
+                            resultado.valor.resultados
+                        },
                         hayMasResultados = resultado.valor.hayMas,
                         error = null
                     )

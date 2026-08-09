@@ -155,7 +155,11 @@ fun PantallaDeRecetario(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosLis
 }
 
 @Composable
-private fun ListaDeRecetas(recetas: List<ResumenDeReceta>, modelo: AppViewModel) {
+private fun ListaDeRecetas(
+    recetas: List<ResumenDeReceta>,
+    modelo: AppViewModel,
+    pie: (@Composable () -> Unit)? = null
+) {
     LazyColumn(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -190,6 +194,10 @@ private fun ListaDeRecetas(recetas: List<ResumenDeReceta>, modelo: AppViewModel)
                     }
                 }
             }
+        }
+
+        if (pie != null) {
+            item { pie() }
         }
     }
 }
@@ -670,15 +678,21 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
                     "No hay ninguna receta que cumpla eso.",
                     "Prueba con menos criterios o con otro ingrediente."
                 )
-                else -> Column {
+                else -> ListaDeRecetas(resultados, modelo) {
+                    // Página siguiente (029): añade a la lista, no la sustituye.
+                    // Nunca se ofrece si la búsqueda está en curso, para no pedir
+                    // dos páginas a la vez.
                     if (estado.hayMasResultados) {
-                        Text(
-                            "Hay más resultados: afina la búsqueda.",
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
+                        Button(
+                            onClick = {
+                                modelo.buscar(nombre, ingredientes, tipo.ifBlank { null }, etiquetas, cargarMas = true)
+                            },
+                            enabled = !estado.cargando,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (estado.cargando) "Cargando…" else "Cargar más")
+                        }
                     }
-                    ListaDeRecetas(resultados, modelo)
                 }
             }
         }

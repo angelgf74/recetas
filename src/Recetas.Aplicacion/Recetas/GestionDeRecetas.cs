@@ -112,22 +112,27 @@ public sealed class GestionDeRecetas(
         CancellationToken cancelacion = default) =>
         recetas.ListarPorAutorAsync(usuarioId, cancelacion);
 
-    /// <summary>Tope de resultados de una búsqueda.</summary>
+    /// <summary>Tope de resultados de una página de búsqueda.</summary>
     /// <remarks>
     /// Devolver una lista sin límite es un riesgo real: una búsqueda sin criterios
-    /// traería todo lo visible. Recorrer páginas todavía no le hace falta a nadie,
-    /// así que se acota y se avisa del recorte, que es la mitad barata del
-    /// problema. La paginación entra cuando este tope moleste.
+    /// traería todo lo visible. Cada página se acota a este tope; <c>desde</c>
+    /// (029) es lo que permite pedir la siguiente.
     /// </remarks>
     public const int MaximoDeResultados = 50;
 
+    /// <param name="desde">
+    /// Desplazamiento sobre el resultado, para pedir la página siguiente (029). No
+    /// es un criterio de búsqueda: por eso va aparte de <paramref name="criterios"/>,
+    /// igual que en <see cref="IRepositorioDeRecetas.BuscarAsync"/>.
+    /// </param>
     public async Task<(IReadOnlyList<Receta> Resultados, bool HayMas)> BuscarAsync(
         Guid usuarioId,
         CriteriosDeBusqueda criterios,
+        int desde = 0,
         CancellationToken cancelacion = default)
     {
         // El repositorio devuelve uno más que el tope justo para poder decirlo.
-        var encontradas = await recetas.BuscarAsync(usuarioId, criterios, MaximoDeResultados, cancelacion);
+        var encontradas = await recetas.BuscarAsync(usuarioId, criterios, MaximoDeResultados, desde, cancelacion);
 
         var hayMas = encontradas.Count > MaximoDeResultados;
 

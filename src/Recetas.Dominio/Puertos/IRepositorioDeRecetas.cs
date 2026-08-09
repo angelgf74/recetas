@@ -43,10 +43,15 @@ public interface IRepositorioDeRecetas
     /// aplicar la condición.
     /// </remarks>
     /// <param name="maximo">Tope de resultados. Se pide uno más para saber si hay recorte.</param>
+    /// <param name="desde">
+    /// Desplazamiento para pedir la página siguiente (029). No es un criterio de
+    /// búsqueda, así que va aparte de <paramref name="criterios"/>.
+    /// </param>
     Task<IReadOnlyCollection<Receta>> BuscarAsync(
         Guid usuarioId,
         CriteriosDeBusqueda criterios,
         int maximo,
+        int desde = 0,
         CancellationToken cancelacion = default);
 
     /// <summary>

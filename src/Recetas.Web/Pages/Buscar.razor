@@ -53,9 +53,9 @@
     {
         <div class="aviso aviso-error" role="alert">@_resultado.Mensaje</div>
     }
-    else if (_busqueda is not null)
+    else if (_resultados is not null)
     {
-        @if (_busqueda.Resultados.Count == 0)
+        @if (_resultados.Count == 0)
         {
             @* Sin resultados se dice, en lugar de dejar la pantalla en blanco. *@
             <div class="vacio">
@@ -66,15 +66,11 @@
         else
         {
             <p class="ayuda" role="status">
-                @_busqueda.Resultados.Count @(_busqueda.Resultados.Count == 1 ? "receta" : "recetas").
-                @if (_busqueda.HayMas)
-                {
-                    <strong>Hay más: afina la búsqueda para verlas.</strong>
-                }
+                @_resultados.Count @(_resultados.Count == 1 ? "receta" : "recetas").
             </p>
 
             <ul class="lista-de-recetas">
-                @foreach (var receta in _busqueda.Resultados)
+                @foreach (var receta in _resultados)
                 {
                     <li>
                         <a href="@($"/recetas/{receta.Id}")">
@@ -97,6 +93,14 @@
                     </li>
                 }
             </ul>
+
+            @if (_hayMas)
+            {
+                <button type="button" class="boton boton-secundario" disabled="@_cargandoMas"
+                        @onclick="CargarMasAsync">
+                    @(_cargandoMas ? "Cargando…" : "Cargar más")
+                </button>
+            }
         }
     }
 </RutaProtegida>
@@ -107,23 +111,68 @@
     private string _etiquetas = string.Empty;
     private string _tipo = string.Empty;
 
-    private RespuestaDeBusqueda? _busqueda;
+    private List<ResumenDeReceta>? _resultados;
+    private bool _hayMas;
     private ResultadoDeLlamada? _resultado;
     private bool _buscando;
+    private bool _cargandoMas;
 
+    /// <summary>
+    /// Búsqueda nueva: sustituye lo que hubiera y vuelve a la primera página
+    /// (029). Cambiar cualquier campo del formulario pasa por aquí, nunca por
+    /// <see cref="CargarMasAsync"/>.
+    /// </summary>
     private async Task BuscarAsync()
     {
         _buscando = true;
         _resultado = null;
 
+        var (resultado, pagina) = await PedirPaginaAsync(desde: 0);
+
+        _resultado = resultado;
+        _resultados = pagina?.Resultados.ToList();
+        _hayMas = pagina?.HayMas ?? false;
+
+        _buscando = false;
+    }
+
+    /// <summary>
+    /// Página siguiente: añade a <see cref="_resultados"/> en vez de
+    /// sustituirlo. El desplazamiento es cuánto se lleva visto, no un número de
+    /// página que haya que sincronizar con el tamaño de página del servidor.
+    /// </summary>
+    private async Task CargarMasAsync()
+    {
+        if (_resultados is null)
+        {
+            return;
+        }
+
+        _cargandoMas = true;
+
+        var (resultado, pagina) = await PedirPaginaAsync(desde: _resultados.Count);
+
+        if (pagina is not null)
+        {
+            _resultados.AddRange(pagina.Resultados);
+            _hayMas = pagina.HayMas;
+        }
+        else
+        {
+            _resultado = resultado;
+        }
+
+        _cargandoMas = false;
+    }
+
+    private Task<(ResultadoDeLlamada Resultado, RespuestaDeBusqueda? Busqueda)> PedirPaginaAsync(int desde)
+    {
         var ingredientes = _ingredientes
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         var etiquetas = _etiquetas
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        (_resultado, _busqueda) = await Api.BuscarAsync(_nombre, ingredientes, _tipo, etiquetas);
-
-        _buscando = false;
+        return Api.BuscarAsync(_nombre, ingredientes, _tipo, etiquetas, desde);
     }
 }
