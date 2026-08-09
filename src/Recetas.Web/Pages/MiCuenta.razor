@@ -111,6 +111,17 @@
             }
 
             <label class="campo">
+                <span>Tipo</span>
+                <select @bind="_tipoDeSugerencia">
+                    <option value="Mejora">Mejora</option>
+                    <option value="NuevaFuncionalidad">Nueva funcionalidad</option>
+                    <option value="ReporteDeError">Reporte de error</option>
+                    <option value="PreguntaDeSoporte">Pregunta de soporte</option>
+                    <option value="OtraConsulta">Otra consulta</option>
+                </select>
+            </label>
+
+            <label class="campo">
                 <span>Tu sugerencia</span>
                 <textarea rows="4" maxlength="@PeticionDeSugerencia.LongitudMaxima"
                           @bind="_textoDeLaSugerencia"></textarea>
@@ -170,6 +181,7 @@
     private ResultadoDeLlamada? _avisoDeContrasena;
 
     private string _textoDeLaSugerencia = string.Empty;
+    private string _tipoDeSugerencia = "Mejora";
     private bool _enviandoSugerencia;
     private ResultadoDeLlamada? _avisoDeSugerencia;
 
@@ -238,7 +250,7 @@
         _enviandoSugerencia = true;
         _avisoDeSugerencia = null;
 
-        var resultado = await Api.EnviarSugerenciaAsync(_textoDeLaSugerencia);
+        var resultado = await Api.EnviarSugerenciaAsync(_textoDeLaSugerencia, _tipoDeSugerencia);
 
         if (resultado.Correcta)
         {

@@ -204,9 +204,9 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
     }
 
     /** Se envía con el correo de la cuenta, que pone el servidor (032). */
-    fun enviarSugerencia(texto: String) {
+    fun enviarSugerencia(texto: String, tipo: String? = null) {
         lanzar {
-            when (val resultado = api.enviarSugerencia(texto)) {
+            when (val resultado = api.enviarSugerencia(texto, tipo)) {
                 is Resultado.Correcto -> _estado.update {
                     it.copy(aviso = "Gracias. La hemos recibido.", error = null)
                 }

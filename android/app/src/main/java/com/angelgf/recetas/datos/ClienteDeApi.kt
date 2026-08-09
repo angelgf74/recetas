@@ -201,11 +201,11 @@ class ClienteDeApi(
 
     // ----------------------------------------------------- Sugerencias
 
-    suspend fun enviarSugerencia(texto: String): Resultado<Unit> =
+    suspend fun enviarSugerencia(texto: String, tipo: String? = null): Resultado<Unit> =
         envolver {
             val respuesta = http.post("sugerencias") {
                 contentType(ContentType.Application.Json)
-                setBody(PeticionDeSugerencia(texto))
+                setBody(PeticionDeSugerencia(texto, tipo))
             }
 
             sinContenido(respuesta)

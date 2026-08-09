@@ -201,8 +201,8 @@ public sealed class ClienteDeApi(HttpClient http)
 
     // ----------------------------------------------------------- Denuncias
 
-    public Task<ResultadoDeLlamada> EnviarSugerenciaAsync(string texto) =>
-        EnviarAsync(HttpMethod.Post, "sugerencias", new PeticionDeSugerencia { Texto = texto });
+    public Task<ResultadoDeLlamada> EnviarSugerenciaAsync(string texto, string? tipo = null) =>
+        EnviarAsync(HttpMethod.Post, "sugerencias", new PeticionDeSugerencia { Texto = texto, Tipo = tipo });
 
     public Task<ResultadoDeLlamada> DenunciarAsync(Guid recetaId, string motivo, string? comentario) =>
         EnviarAsync(

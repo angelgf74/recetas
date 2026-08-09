@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Recetas.Dominio.Puertos;
+using Recetas.Dominio.Sugerencias;
 using Recetas.Dominio.Usuarios;
 
 namespace Recetas.Infraestructura.Sugerencias;
@@ -12,11 +13,16 @@ namespace Recetas.Infraestructura.Sugerencias;
 public sealed class EnviadorDeSugerenciasDeConsola(ILogger<EnviadorDeSugerenciasDeConsola> registro)
     : IEnviadorDeSugerencias
 {
-    public Task EnviarAsync(CorreoElectronico correo, string texto, CancellationToken cancelacion = default)
+    public Task EnviarAsync(
+        CorreoElectronico correo,
+        string texto,
+        TipoDeSugerencia? tipo,
+        CancellationToken cancelacion = default)
     {
         registro.LogInformation(
-            "[SUGERENCIA SIMULADA] De {Correo}: {Texto}",
+            "[SUGERENCIA SIMULADA] De {Correo} ({Tipo}): {Texto}",
             correo.Valor,
+            tipo?.ToString() ?? "sin tipo",
             texto);
 
         return Task.CompletedTask;

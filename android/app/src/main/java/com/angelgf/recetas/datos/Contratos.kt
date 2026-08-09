@@ -168,4 +168,4 @@ data class PeticionDeCambioDeContrasena(val contrasenaActual: String, val contra
 
 /** Enviar una sugerencia al gestor externo (032). El correo lo pone el servidor. */
 @Serializable
-data class PeticionDeSugerencia(val texto: String)
+data class PeticionDeSugerencia(val texto: String, val tipo: String? = null)

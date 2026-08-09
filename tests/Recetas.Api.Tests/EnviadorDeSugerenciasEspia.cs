@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Recetas.Dominio.Puertos;
+using Recetas.Dominio.Sugerencias;
 using Recetas.Dominio.Usuarios;
 
 namespace Recetas.Api.Tests;
@@ -10,21 +11,25 @@ namespace Recetas.Api.Tests;
 /// </summary>
 public sealed class EnviadorDeSugerenciasEspia : IEnviadorDeSugerencias
 {
-    private readonly ConcurrentQueue<(string Correo, string Texto)> _enviadas = new();
+    private readonly ConcurrentQueue<(string Correo, string Texto, TipoDeSugerencia? Tipo)> _enviadas = new();
 
-    public IReadOnlyCollection<(string Correo, string Texto)> Enviadas => _enviadas;
+    public IReadOnlyCollection<(string Correo, string Texto, TipoDeSugerencia? Tipo)> Enviadas => _enviadas;
 
     /// <summary>Si es distinto de null, la próxima llamada falla con este mensaje.</summary>
     public string? FallarConMensaje { get; set; }
 
-    public Task EnviarAsync(CorreoElectronico correo, string texto, CancellationToken cancelacion = default)
+    public Task EnviarAsync(
+        CorreoElectronico correo,
+        string texto,
+        TipoDeSugerencia? tipo,
+        CancellationToken cancelacion = default)
     {
         if (FallarConMensaje is { } mensaje)
         {
             throw new InvalidOperationException(mensaje);
         }
 
-        _enviadas.Enqueue((correo.Valor, texto));
+        _enviadas.Enqueue((correo.Valor, texto, tipo));
         return Task.CompletedTask;
     }
 }

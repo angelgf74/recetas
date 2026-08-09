@@ -1,3 +1,4 @@
+using Recetas.Dominio.Sugerencias;
 using Recetas.Dominio.Usuarios;
 
 namespace Recetas.Dominio.Puertos;
@@ -14,5 +15,9 @@ public interface IEnviadorDeSugerencias
     /// la sugerencia no ha llegado a ninguna parte, no como un aviso que se pudo
     /// perder sobre algo que ya está guardado.
     /// </summary>
-    Task EnviarAsync(CorreoElectronico correo, string texto, CancellationToken cancelacion = default);
+    Task EnviarAsync(
+        CorreoElectronico correo,
+        string texto,
+        TipoDeSugerencia? tipo,
+        CancellationToken cancelacion = default);
 }

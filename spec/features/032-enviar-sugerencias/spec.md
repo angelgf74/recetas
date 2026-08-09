@@ -41,13 +41,29 @@ resuelve antes de escribir código.
 `POST /api/Sugerencias`, cuerpo JSON:
 
 ```json
-{ "aplicacion": "Recetas", "email": "...", "texto": "..." }
+{ "aplicacion": "Recetas", "email": "...", "texto": "...", "tipo": 1 }
 ```
 
 `aplicacion`, `email` y `texto` son obligatorios (máx. 200, 200 y 2000
-caracteres). Hay un campo `tipo` opcional (entero, sin nombres de valor en
-el documento publicado): se omite en vez de adivinar un valor que no se
-puede verificar.
+caracteres). `tipo` es opcional; se omite del todo si no se elige, en vez
+de mandar `null`.
+
+**Los valores de `tipo` no salen del OpenAPI** —ese documento solo dice
+que es un entero, sin nombres de valor—, sino del propio formulario
+público del gestor de sugerencias, que los lista en este orden:
+
+| Valor  | Nombre               |
+|--------|-----------------------|
+| `0`    | Mejora                |
+| `1`    | Nueva funcionalidad    |
+| `2`    | Reporte de error       |
+| `3`    | Pregunta de soporte    |
+| `4`    | Otra consulta          |
+
+Es una inferencia razonable —un desplegable de un enumerado casi siempre
+sigue su orden de declaración— pero no una confirmación del contrato en
+sí: si el gestor cambiara ese enumerado, esto se desincronizaría sin
+ningún aviso. Queda anotado en `TipoDeSugerencia.cs`.
 
 ## Una asimetría con las denuncias que hay que tener presente
 
@@ -80,6 +96,13 @@ proyecto.
 - [x] La web ofrece enviar una sugerencia desde "Mi cuenta".
 - [x] Android ofrece lo mismo desde Ajustes, junto a lo demás que ya vive
       ahí.
+- [x] Web y Android ofrecen elegir el tipo (desplegable, "Mejora" por
+      defecto); el servidor lo traduce a texto→enumerado→entero, igual
+      que ya hace con el tipo de plato o el motivo de denuncia, y
+      rechaza con `400` uno que no exista. Cubierto por
+      `ConTipo_LoTraduceYLoManda`, `SinTipo_LoManda_Null` y
+      `TipoInexistente_Responde400`; sabotaje verificado en el camino de
+      validación.
 
 **No comprobado a mano en un navegador**: la página de Blazor WASM no
 respondió a la captura de pantalla del automatismo tras varios intentos
@@ -96,6 +119,3 @@ que tampoco tiene test de interfaz) y en que compila sin avisos.
   producto no construye una vista de eso.
 - **Adjuntar capturas de pantalla.** El contrato del gestor no tiene
   ningún campo para archivos.
-- **Elegir el campo `tipo`.** Sin nombres de valor confirmados contra el
-  servicio real, elegir uno sería inventar un contrato que no se puede
-  verificar. Se añade el día que se confirme el enumerado.

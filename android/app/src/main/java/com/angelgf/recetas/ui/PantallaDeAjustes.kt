@@ -278,6 +278,7 @@ private fun CambiarContrasena(estado: EstadoDeLaApp, modelo: AppViewModel) {
 @Composable
 private fun EnviarSugerencia(estado: EstadoDeLaApp, modelo: AppViewModel) {
     var texto by rememberSaveable { mutableStateOf("") }
+    var tipo by rememberSaveable { mutableStateOf(TiposDeSugerencia.first().first) }
 
     Text("Enviar una sugerencia", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     Spacer(Modifier.height(8.dp))
@@ -286,6 +287,10 @@ private fun EnviarSugerencia(estado: EstadoDeLaApp, modelo: AppViewModel) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
+
+    Spacer(Modifier.height(8.dp))
+
+    Desplegable("Tipo", TiposDeSugerencia, tipo, Modifier.fillMaxWidth()) { tipo = it }
 
     Spacer(Modifier.height(8.dp))
 
@@ -302,10 +307,23 @@ private fun EnviarSugerencia(estado: EstadoDeLaApp, modelo: AppViewModel) {
 
     OutlinedButton(
         onClick = {
-            modelo.enviarSugerencia(texto)
+            modelo.enviarSugerencia(texto, tipo)
             texto = ""
         },
         enabled = !estado.cargando && texto.isNotBlank(),
         modifier = Modifier.fillMaxWidth()
     ) { Text(if (estado.cargando) "Enviando…" else "Enviar sugerencia") }
 }
+
+/**
+ * Los mismos valores que `TipoDeSugerencia` en el dominio del servidor. Salen del
+ * formulario propio del gestor de sugerencias, no del contrato OpenAPI publicado
+ * (ver la nota en `TipoDeSugerencia.cs`).
+ */
+private val TiposDeSugerencia = listOf(
+    "Mejora" to "Mejora",
+    "NuevaFuncionalidad" to "Nueva funcionalidad",
+    "ReporteDeError" to "Reporte de error",
+    "PreguntaDeSoporte" to "Pregunta de soporte",
+    "OtraConsulta" to "Otra consulta"
+)

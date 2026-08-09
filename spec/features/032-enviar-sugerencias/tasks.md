@@ -3,10 +3,12 @@
 ## Dominio
 
 - [x] `IEnviadorDeSugerencias`.
+- [x] `TipoDeSugerencia` — añadido tras ver el formulario nativo del
+      gestor (el OpenAPI no daba los nombres de valor).
 
 ## Contratos
 
-- [x] `PeticionDeSugerencia`.
+- [x] `PeticionDeSugerencia`, con `Tipo` (texto, opcional).
 
 ## Aplicación
 
@@ -33,22 +35,25 @@
 
 ## Web
 
-- [x] `ClienteDeApi.EnviarSugerenciaAsync`.
-- [x] Sección en `MiCuenta.razor`.
+- [x] `ClienteDeApi.EnviarSugerenciaAsync` (con `tipo`).
+- [x] Sección en `MiCuenta.razor`, con desplegable de tipo.
 
 ## Android
 
-- [x] `ClienteDeApi.enviarSugerencia`.
-- [x] `AppViewModel.enviarSugerencia`.
-- [x] Sección en `PantallaDeAjustes`.
+- [x] `ClienteDeApi.enviarSugerencia` (con `tipo`).
+- [x] `AppViewModel.enviarSugerencia` (con `tipo`).
+- [x] Sección en `PantallaDeAjustes`, con desplegable de tipo
+      (reutiliza `Desplegable`, ya existente para el formulario de receta).
 
 ## Pruebas
 
 - [x] `EnviadorDeSugerenciasEspia` (test double, con fallo simulable).
 - [x] `SugerenciasTests` (integración): éxito manda `aplicacion`/`email`/`texto`
       correctos; sin sesión, `401`; texto vacío o demasiado largo, `400`;
-      fallo del enviador, `502` con mensaje, no `204`. Sabotaje
-      verificado en el camino de fallo.
+      fallo del enviador, `502` con mensaje, no `204`; con `tipo` lo
+      traduce y lo manda; sin `tipo` lo manda `null`; `tipo` inexistente,
+      `400`. Sabotaje verificado en el camino de fallo y en el de
+      validación de `tipo`.
 - [x] `ClienteDeApiTests` (Android): manda el texto y ningún correo;
       traduce el fallo del gestor a un mensaje.
 

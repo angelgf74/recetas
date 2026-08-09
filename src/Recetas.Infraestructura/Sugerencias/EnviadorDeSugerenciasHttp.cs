@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Recetas.Dominio.Puertos;
+using Recetas.Dominio.Sugerencias;
 using Recetas.Dominio.Usuarios;
 
 namespace Recetas.Infraestructura.Sugerencias;
@@ -21,14 +22,24 @@ public sealed class EnviadorDeSugerenciasHttp(
     public async Task EnviarAsync(
         CorreoElectronico correo,
         string texto,
+        TipoDeSugerencia? tipo,
         CancellationToken cancelacion = default)
     {
-        var peticion = new
+        // Diccionario y no un tipo anónimo: así "tipo" se omite del todo cuando no
+        // se ha elegido, en vez de viajar como null. El campo es opcional en el
+        // contrato del gestor, y omitirlo es más seguro que confiar en que acepte
+        // null en un entero que del otro lado puede no ser nullable.
+        var peticion = new Dictionary<string, object>
         {
-            aplicacion = _opciones.Aplicacion,
-            email = correo.Valor,
-            texto
+            ["aplicacion"] = _opciones.Aplicacion,
+            ["email"] = correo.Valor,
+            ["texto"] = texto
         };
+
+        if (tipo is { } valor)
+        {
+            peticion["tipo"] = (int)valor;
+        }
 
         var respuesta = await cliente.PostAsJsonAsync("api/Sugerencias", peticion, cancelacion);
 

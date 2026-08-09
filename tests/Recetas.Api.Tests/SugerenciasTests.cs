@@ -76,6 +76,42 @@ public class SugerenciasTests(ApiConPostgresFixture api) : IClassFixture<ApiConP
     }
 
     [Fact]
+    public async Task ConTipo_LoTraduceYLoManda()
+    {
+        var (cliente, correo) = await CuentaAsync();
+
+        var respuesta = await cliente.PostAsJsonAsync(
+            "/sugerencias", new PeticionDeSugerencia { Texto = "Un tipo de plato nuevo.", Tipo = "NuevaFuncionalidad" });
+
+        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+
+        var enviada = api.Sugerencias.Enviadas.Last(envio => envio.Correo == correo);
+        Assert.Equal(Recetas.Dominio.Sugerencias.TipoDeSugerencia.NuevaFuncionalidad, enviada.Tipo);
+    }
+
+    [Fact]
+    public async Task SinTipo_LoManda_Null()
+    {
+        var (cliente, correo) = await CuentaAsync();
+
+        await cliente.PostAsJsonAsync("/sugerencias", new PeticionDeSugerencia { Texto = "Sin clasificar." });
+
+        var enviada = api.Sugerencias.Enviadas.Last(envio => envio.Correo == correo);
+        Assert.Null(enviada.Tipo);
+    }
+
+    [Fact]
+    public async Task TipoInexistente_Responde400()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+
+        var respuesta = await cliente.PostAsJsonAsync(
+            "/sugerencias", new PeticionDeSugerencia { Texto = "Algo.", Tipo = "NoExiste" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+    }
+
+    [Fact]
     public async Task FalloDelGestorExterno_Responde502YNoOculta400()
     {
         var cliente = await ClienteAutenticadoAsync();

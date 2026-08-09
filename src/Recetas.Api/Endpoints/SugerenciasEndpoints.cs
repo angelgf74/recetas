@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Recetas.Aplicacion.Sugerencias;
 using Recetas.Contratos.Sesiones;
 using Recetas.Contratos.Sugerencias;
+using Recetas.Dominio.Sugerencias;
 
 namespace Recetas.Api.Endpoints;
 
@@ -45,7 +46,20 @@ public static class SugerenciasEndpoints
                 $"La sugerencia no puede pasar de {PeticionDeSugerencia.LongitudMaxima} caracteres."));
         }
 
-        var resultado = await casoDeUso.EjecutarAsync(usuarioId, peticion.Texto, cancelacion);
+        TipoDeSugerencia? tipo = null;
+
+        if (!string.IsNullOrWhiteSpace(peticion.Tipo))
+        {
+            if (!Enum.TryParse<TipoDeSugerencia>(peticion.Tipo, ignoreCase: true, out var valor)
+                || !Enum.IsDefined(valor))
+            {
+                return Results.BadRequest(new RespuestaDeError("Ese tipo de sugerencia no existe."));
+            }
+
+            tipo = valor;
+        }
+
+        var resultado = await casoDeUso.EjecutarAsync(usuarioId, peticion.Texto, tipo, cancelacion);
 
         return resultado switch
         {

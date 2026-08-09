@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Recetas.Dominio.Puertos;
+using Recetas.Dominio.Sugerencias;
 
 namespace Recetas.Aplicacion.Sugerencias;
 
@@ -32,6 +33,7 @@ public sealed class EnviarSugerencia(
     public async Task<ResultadoDeSugerencia> EjecutarAsync(
         Guid usuarioId,
         string texto,
+        TipoDeSugerencia? tipo,
         CancellationToken cancelacion = default)
     {
         var usuario = await usuarios.BuscarPorIdAsync(usuarioId, cancelacion);
@@ -43,7 +45,7 @@ public sealed class EnviarSugerencia(
 
         try
         {
-            await enviador.EnviarAsync(usuario.Correo, texto, cancelacion);
+            await enviador.EnviarAsync(usuario.Correo, texto, tipo, cancelacion);
             return ResultadoDeSugerencia.Correcto;
         }
         catch (Exception excepcion) when (excepcion is not OperationCanceledException)
