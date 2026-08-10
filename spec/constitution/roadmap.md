@@ -73,6 +73,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
 32. **[032 · Enviar sugerencias](../features/032-enviar-sugerencias/spec.md)** — desde "Mi cuenta" (web) y Ajustes (Android), con sesión iniciada, hacia el gestor de sugerencias externo (`gestorsugerencias-api.angelgf.com.es`). Resuelve las tres decisiones que el backlog dejó pendientes: la API de Recetas hace de intermediaria (mismo patrón que Brevo para el correo), se manda el correo de la cuenta —lo resuelve el servidor, nunca el cliente— y no hace falta ninguna cabecera contra el gestor porque su contrato publicado no la exige. A diferencia de una denuncia, no hay nada guardado localmente que sobreviva a un fallo del envío: por eso el fallo se le devuelve a quien sugiere, en vez de tragárselo.
 
+33. **[033 · Más formatos al importar](../features/033-mas-formatos-al-importar/spec.md)** — importar desde URL (011) reconoce, además de JSON-LD, microdatos y RDFa. Un DOM real (AngleSharp) en vez de expresiones regulares, porque el dato vive repartido en atributos de un árbol anidado y hay que saber qué `itemprop`/`property` pertenece a qué `itemscope`/`typeof` para que la información nutricional de una receta no se cuele como si fuera el nombre. JSON-LD sigue ganando si una página lleva más de un formato a la vez. Queda fuera —y sigue en el backlog— reconocer páginas que montan la receta con JavaScript.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._
@@ -154,7 +156,7 @@ buenas prácticas en abstracto._
 
   Eso confirma de paso la decisión delicada de aquel día: en `assetlinks.json` va la huella del certificado con el que **Play refirma** (`4A:7E:85:…`), no la de subida. Con la de subida seguiría fallando, y sin ningún error que lo explicara: el enlace simplemente abriría el navegador.
 - **Cerrar sesiones al cambiar la contraseña** — hoy un JWT emitido antes del cambio sigue valiendo hasta siete días. Exige comprobar algo en la base de datos en cada petición (marca de versión de credenciales o lista de revocación), justo lo que la 002 evitó. Valorarlo junto con los tokens de refresco.
-- **Más formatos de marcado al importar** (microdatos, RDFa) y páginas que montan la receta con JavaScript. Hoy solo se lee JSON-LD.
+- **Páginas que montan la receta con JavaScript, al importar.** El servidor no ejecuta JavaScript al traer una página (011/033): un navegador sin cabeza en el proceso de importación traería su propio riesgo, al ejecutar script de un origen no confiable.
 
 
 - **La clave primaria se llama `"Id"` y el resto de columnas van en snake_case.**

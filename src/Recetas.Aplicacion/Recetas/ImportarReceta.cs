@@ -56,7 +56,12 @@ public sealed class ImportarReceta(IDescargadorDePaginas descargador, ILimpiador
             return (ResultadoDeImportacion.NoSePudoLeer, null, direccion);
         }
 
-        var receta = LectorDeRecetaEnJsonLd.Leer(html);
+        // Orden de prioridad (033): JSON-LD primero, por ser el que pide Google y
+        // por tanto el que las webs más cuidan; si una página duplicara el
+        // marcado, gana la fuente mejor mantenida.
+        var receta = LectorDeRecetaEnJsonLd.Leer(html)
+            ?? LectorDeRecetaEnMicrodatos.Leer(html)
+            ?? LectorDeRecetaEnRdfa.Leer(html);
 
         if (receta is null)
         {

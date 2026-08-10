@@ -7,6 +7,16 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.10" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.10" />
+
+    <!--
+      033: los lectores de microdatos y RDFa necesitan un DOM de verdad, no
+      expresiones regulares, para saber qué itemprop/property pertenece a
+      qué itemscope/typeof. Fijada en la 1.5.0 por CVE-2026-54570 (XSS
+      mutado que esquiva sanitizadores), igual que en Recetas.Web.Tests
+      —donde llega solo como dependencia de bUnit—, pero aquí el motivo
+      pesa más: este analizador sí procesa HTML de un tercero no confiable.
+    -->
+    <PackageReference Include="AngleSharp" Version="1.5.0" />
   </ItemGroup>
 
   <PropertyGroup>

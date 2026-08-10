@@ -58,6 +58,68 @@ public class ImportarRecetaTests
         Assert.Equal(ResultadoDeImportacion.SinReceta, resultado);
     }
 
+    // --------------------------------------------------- Formatos (033)
+
+    [Fact]
+    public async Task UnaPaginaConMicrodatos_TambienSeImporta()
+    {
+        _descargador.Html =
+            """
+            <div itemscope itemtype="https://schema.org/Recipe">
+              <span itemprop="name">Migas</span>
+              <li itemprop="recipeIngredient">500 g de pan</li>
+            </div>
+            """;
+
+        var (resultado, receta, _) = await CasoDeUso.EjecutarAsync("https://ejemplo.com/migas");
+
+        Assert.Equal(ResultadoDeImportacion.Correcto, resultado);
+        Assert.Equal("Migas", receta!.Nombre);
+    }
+
+    [Fact]
+    public async Task UnaPaginaConRdfa_TambienSeImporta()
+    {
+        _descargador.Html =
+            """
+            <div vocab="https://schema.org/" typeof="Recipe">
+              <span property="name">Gazpacho</span>
+              <li property="recipeIngredient">500 g de tomate</li>
+            </div>
+            """;
+
+        var (resultado, receta, _) = await CasoDeUso.EjecutarAsync("https://ejemplo.com/gazpacho");
+
+        Assert.Equal(ResultadoDeImportacion.Correcto, resultado);
+        Assert.Equal("Gazpacho", receta!.Nombre);
+    }
+
+    /// <summary>
+    /// Si una página duplicara el marcado, gana JSON-LD: es el que pide Google,
+    /// así que el que la web más ha cuidado.
+    /// </summary>
+    [Fact]
+    public async Task ConJsonLdYMicrodatosALaVez_GanaJsonLd()
+    {
+        _descargador.Html =
+            """
+            <html><head>
+            <script type="application/ld+json">
+            { "@type": "Recipe", "name": "Del JSON-LD", "recipeIngredient": ["1 unidad de algo"] }
+            </script>
+            </head><body>
+            <div itemscope itemtype="https://schema.org/Recipe">
+              <span itemprop="name">De los microdatos</span>
+              <li itemprop="recipeIngredient">1 unidad de algo</li>
+            </div>
+            </body></html>
+            """;
+
+        var (_, receta, _) = await CasoDeUso.EjecutarAsync("https://ejemplo.com/duplicada");
+
+        Assert.Equal("Del JSON-LD", receta!.Nombre);
+    }
+
     // ------------------------------------------------------- Esquemas y forma
 
     [Theory]
