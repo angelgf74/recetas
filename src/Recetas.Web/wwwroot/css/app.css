@@ -1096,3 +1096,39 @@ a {
     font-size: var(--texto-base);
     color: var(--color-error);
 }
+
+/* Vista imprimible de una receta -------------------------------------------
+   No es una hoja de estilos aparte: la misma página, con lo que no tiene
+   sentido en papel quitado. Nada de esto cambia lo que se ve en pantalla. */
+
+@media print {
+    /* Navegación, fotos, y cualquier acción que no se pueda pulsar en papel. */
+    .cabecera,
+    .tira-de-fotos,
+    .favorito,
+    .acciones,
+    .moderacion,
+    .denuncia,
+    .aviso,
+    .no-imprimir {
+        display: none !important;
+    }
+
+    /* El botón de "volver a las raciones guardadas": solo tiene sentido con
+       el número ya ajustado delante, en pantalla. */
+    .comensales button {
+        display: none;
+    }
+
+    main.contenido {
+        max-width: none;
+        padding: 0;
+    }
+
+    /* Que un ingrediente o un paso no se parta entre dos páginas: se lee peor
+       que dejar más hueco en blanco al final de una. */
+    .ingredientes-lista li,
+    .paso {
+        break-inside: avoid;
+    }
+}

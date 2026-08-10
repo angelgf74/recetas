@@ -5,6 +5,7 @@
 @using Recetas.Web.Servicios
 @inject ClienteDeApi Api
 @inject NavigationManager Navegacion
+@inject IJSRuntime Js
 
 <PageTitle>@(_receta?.Nombre ?? "Receta") · Recetas</PageTitle>
 
@@ -47,6 +48,17 @@
                     </ul>
                 }
             </header>
+
+            @*
+                Disponible para cualquiera que pueda ver la receta, propia o
+                ajena: no es una acción de autor, es una forma de consultarla.
+                "no-imprimir" la esconde en la propia vista impresa, donde no
+                pinta nada un botón que no se puede pulsar en papel.
+            *@
+            <button type="button" class="boton-accion no-imprimir" title="Imprimir receta"
+                    aria-label="Imprimir receta" @onclick="ImprimirAsync">
+                <Icono Nombre="imprimir" />
+            </button>
 
             @if (_aviso is not null)
             {
@@ -369,6 +381,13 @@
         int.TryParse(argumentos.Value?.ToString(), out var raciones)
             ? AjustarAsync(raciones)
             : Task.CompletedTask;
+
+    /// <summary>
+    /// El diálogo de impresión del propio navegador: nada que construir en el
+    /// servidor ni un formato aparte, solo el CSS de <c>@@media print</c>
+    /// decidiendo qué de esta misma página vale la pena en papel.
+    /// </summary>
+    private Task ImprimirAsync() => Js.InvokeVoidAsync("print").AsTask();
 
     private async Task RecargarAsync()
     {

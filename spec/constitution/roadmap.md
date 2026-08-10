@@ -81,6 +81,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
 36. **[036 · La columna de clave primaria pasa a snake_case](../features/036-columna-id-en-snake-case/spec.md)** — las ocho tablas con clave simple tenían su columna de clave como `"Id"`, entrecomillada por la mayúscula, mientras el resto de columnas ya estaba en snake_case: cada configuración de EF llamaba `HasColumnName` en todas sus propiedades salvo, sistemáticamente, en la que declaraba `HasKey`. Sin efecto observable fuera de la base de datos —EF entrecomilla siempre—, pero rompía cualquier consulta escrita a mano sin comillas. Una migración de `RenameColumn`, revisada con `dotnet ef migrations script` antes de aplicarla. De paso, la convención snake_case queda explícita en `tech-stack.md` por primera vez: antes solo se podía leer en el código.
 
+37. **[037 · Vista imprimible de una receta](../features/037-vista-imprimible/spec.md)** — un botón en la ficha abre el diálogo de impresión del navegador. Ni plantilla nueva ni PDF generado en el servidor: un bloque `@media print` sobre la misma `FichaDeReceta.razor` decide qué de esa misma página vale la pena en papel —fuera navegación, fotos, favoritos, acciones de autor, moderación y denuncia—. Disponible para cualquiera que pueda ver la receta, no solo su autor: es una forma de consultar, no de administrar. Solo web; Android queda fuera, sin una vía de impresión nativa que nadie haya pedido.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._
@@ -174,7 +176,6 @@ _Propuestas del 10 de agosto de 2026, ninguna con spec todavía. Se ajustan a `m
 
 - **Notas privadas por receta** — un campo de texto libre que solo ve el autor ("la próxima vez, menos sal"). Mismo hueco que los favoritos (021): privado, no puntúa, no compara una receta con otra. Distinto de una valoración, que `mission.md` descarta explícitamente.
 - **Buscar por lo que tienes** — variante de la búsqueda por ingrediente (006): marcar varios a la vez y ordenar por cuántos faltan, no solo por cuáles coinciden. Lleva al extremo el principio "encontrar antes que acumular"; no guarda ningún dato nuevo.
-- **Vista imprimible de una receta** — hoja de estilo de impresión aparte (sin navegación, sin fotos a tamaño completo, ingredientes y pasos legibles en papel). Coste bajo, sin decisión de producto pendiente.
 - **Tiempo de preparación como campo buscable** — nuevo campo opcional en `Receta`, del mismo tipo que `Raciones` (010): opcional, y filtrable en la búsqueda (006). No es planificar menús, solo otro criterio para encontrar la receta correcta.
 - **Recordar el último filtro de búsqueda** — pulido de interfaz, sin dato nuevo en el servidor: vive en `localStorage`/preferencias locales, igual que la sesión.
 

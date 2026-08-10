@@ -150,6 +150,18 @@ public class FichaDeRecetaTests : ContextoDeWeb
         pantalla.WaitForAssertion(() => Assert.Contains("Foto 1 de 1", pantalla.Markup));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void SiempreOfreceImprimir(bool esMia)
+    {
+        // Disponible para cualquiera que pueda ver la receta, no solo para su
+        // autor: imprimir no es una acción de autoría.
+        var pantalla = Pintar(Receta(esMia));
+
+        Assert.Contains("aria-label=\"Imprimir receta\"", pantalla.Markup);
+    }
+
     // ------------------------------------------------------------- Auxiliares
 
     private IRenderedComponent<FichaDeReceta> Pintar(RespuestaDeReceta receta)
