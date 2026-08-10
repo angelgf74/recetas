@@ -396,6 +396,106 @@ public class BusquedaTests(ApiConPostgresFixture api) : IClassFixture<ApiConPost
         Assert.DoesNotContain(segundaPagina.Resultados, r => r.Id == primeroDeTodos);
     }
 
+    // -------------------------------------- Tiempo de preparación (039)
+
+    [Fact]
+    public async Task TiempoMaximo_DescartaLoMasLento()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+        var prefijo = Guid.NewGuid().ToString("N");
+
+        await CrearConTiempoAsync(cliente, $"{prefijo} rapida", 20);
+        await CrearConTiempoAsync(cliente, $"{prefijo} lenta", 90);
+
+        var resultado = await BuscarAsync(cliente, $"nombre={prefijo}&tiempoMaximo=30");
+        var nombres = resultado.Resultados.Select(r => r.Nombre).ToList();
+
+        Assert.Contains($"{prefijo} rapida", nombres);
+        Assert.DoesNotContain($"{prefijo} lenta", nombres);
+    }
+
+    [Fact]
+    public async Task TiempoMaximo_DescartaLoQueNoDeclaraTiempo()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+        var prefijo = Guid.NewGuid().ToString("N");
+
+        await CrearConTiempoAsync(cliente, $"{prefijo} con tiempo", 20);
+        await CrearAsync(cliente, $"{prefijo} sin tiempo", "PlatoPrincipal", ("Patata", "Gramo"));
+
+        var resultado = await BuscarAsync(cliente, $"nombre={prefijo}&tiempoMaximo=30");
+        var nombres = resultado.Resultados.Select(r => r.Nombre).ToList();
+
+        Assert.Contains($"{prefijo} con tiempo", nombres);
+        Assert.DoesNotContain($"{prefijo} sin tiempo", nombres);
+    }
+
+    [Fact]
+    public async Task ElResultado_TraeElTiempoDePreparacion()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+        var nombreUnico = $"Con tiempo {Guid.NewGuid():N}";
+
+        await CrearConTiempoAsync(cliente, nombreUnico, 25);
+
+        var resultado = await BuscarAsync(cliente, $"nombre={Uri.EscapeDataString(nombreUnico)}");
+        var encontrada = Assert.Single(resultado.Resultados);
+
+        Assert.Equal(25, encontrada.TiempoDePreparacion);
+    }
+
+    [Fact]
+    public async Task SinTiempoMaximo_MismoComportamientoQueHoy()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+        var prefijo = Guid.NewGuid().ToString("N");
+
+        await CrearConTiempoAsync(cliente, $"{prefijo} rapida", 20);
+        await CrearConTiempoAsync(cliente, $"{prefijo} lenta", 90);
+        await CrearAsync(cliente, $"{prefijo} sin tiempo", "PlatoPrincipal", ("Patata", "Gramo"));
+
+        var resultado = await BuscarAsync(cliente, $"nombre={prefijo}");
+
+        Assert.Equal(3, resultado.Resultados.Count);
+    }
+
+    [Fact]
+    public async Task TiempoMaximo_SeCombinaConIngredienteYTengo()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+        var prefijo = Guid.NewGuid().ToString("N");
+
+        // Cumple todo: lleva col, rápida, y con "tengo" no le falta nada.
+        await CrearConTiempoAsync(cliente, $"{prefijo} cumple todo", 15,
+            ("Col", "Gramo"), ("Nata", "Mililitro"));
+
+        // Lleva col (obligatorio) y es rápida, pero además pide harina, que no
+        // está en "tengo": le falta un ingrediente.
+        await CrearConTiempoAsync(cliente, $"{prefijo} le falta algo", 15, ("Col", "Gramo"), ("Harina", "Gramo"));
+
+        // Lleva col pero es lenta.
+        await CrearConTiempoAsync(cliente, $"{prefijo} es lenta", 90, ("Col", "Gramo"));
+
+        var resultado = await BuscarAsync(
+            cliente, $"nombre={prefijo}&ingrediente=col&tengo=col&tengo=nata&tiempoMaximo=30");
+        var nombres = resultado.Resultados.Select(r => r.Nombre).ToList();
+
+        Assert.Equal(2, nombres.Count);
+        Assert.DoesNotContain($"{prefijo} es lenta", nombres);
+        // La que cumple todo va primero: no le falta nada.
+        Assert.Equal($"{prefijo} cumple todo", nombres[0]);
+    }
+
+    [Fact]
+    public async Task TiempoMaximoInvalido_Responde400()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+
+        var respuesta = await cliente.GetAsync("/recetas/busqueda?tiempoMaximo=0");
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+    }
+
     [Fact]
     public async Task DesdeNegativo_Responde400()
     {
@@ -428,6 +528,30 @@ public class BusquedaTests(ApiConPostgresFixture api) : IClassFixture<ApiConPost
             TipoDePlato = tipo,
             Elaboracion = "Pasos de la receta.",
             Ingredientes = ingredientes
+                .Select(par => new LineaDeIngredientePeticion(
+                    par.Nombre,
+                    par.Unidad == "AlGusto" ? null : 1m,
+                    par.Unidad))
+                .ToList()
+        });
+
+        var receta = await respuesta.Content.ReadFromJsonAsync<RespuestaDeReceta>();
+        return receta!.Id;
+    }
+
+    private static async Task<Guid> CrearConTiempoAsync(
+        HttpClient cliente,
+        string nombre,
+        int tiempoDePreparacion,
+        params (string Nombre, string Unidad)[] ingredientes)
+    {
+        var respuesta = await cliente.PostAsJsonAsync("/recetas", new PeticionDeReceta
+        {
+            Nombre = nombre,
+            TipoDePlato = "PlatoPrincipal",
+            Elaboracion = "Pasos de la receta.",
+            TiempoDePreparacion = tiempoDePreparacion,
+            Ingredientes = (ingredientes.Length > 0 ? ingredientes : [("Patata", "Gramo")])
                 .Select(par => new LineaDeIngredientePeticion(
                     par.Nombre,
                     par.Unidad == "AlGusto" ? null : 1m,

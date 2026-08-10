@@ -296,13 +296,16 @@ class ClienteDeApi(
         tipoDePlato: String? = null,
         etiquetas: List<String> = emptyList(),
         tengo: List<String> = emptyList(),
-        desde: Int = 0
+        desde: Int = 0,
+        tiempoMaximo: Int? = null
     ): Resultado<RespuestaDeBusqueda> =
         envolver {
             val respuesta = http.get("recetas/busqueda") {
                 if (nombre.isNotBlank()) parameter("nombre", nombre)
                 if (!tipoDePlato.isNullOrBlank()) parameter("tipo", tipoDePlato)
                 if (desde > 0) parameter("desde", desde)
+                // Descarta lo más lento, y lo que no dice cuánto tarda (039).
+                tiempoMaximo?.let { parameter("tiempoMaximo", it) }
 
                 // Se repiten, no se separan por comas: es como lo espera la API
                 // desde la feature 006 (ingrediente), la 024 (etiqueta) y la 038

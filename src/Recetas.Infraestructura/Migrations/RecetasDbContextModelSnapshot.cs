@@ -269,6 +269,10 @@ namespace Recetas.Infraestructura.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("raciones");
 
+                    b.Property<int?>("TiempoDePreparacion")
+                        .HasColumnType("integer")
+                        .HasColumnName("tiempo_de_preparacion");
+
                     b.Property<string>("TipoDePlato")
                         .IsRequired()
                         .HasMaxLength(30)

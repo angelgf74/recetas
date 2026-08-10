@@ -43,6 +43,16 @@
         </p>
     </div>
 
+    <div class="campo">
+        <label for="tiempo-de-preparacion">Tiempo de preparación (minutos)</label>
+        <InputNumber id="tiempo-de-preparacion" @bind-Value="_formulario.TiempoDePreparacion" min="1" max="600"
+                     disabled="@_enviando" />
+        <ValidationMessage For="() => _formulario.TiempoDePreparacion" />
+        <p class="ayuda">
+            Opcional. Si lo indicas, se podrá buscar por recetas listas en menos tiempo.
+        </p>
+    </div>
+
     <fieldset class="ingredientes">
         <legend>Ingredientes</legend>
 
@@ -178,6 +188,7 @@
         _formulario.TipoDePlato = Receta.TipoDePlato;
         _formulario.Elaboracion = Receta.Elaboracion;
         _formulario.Raciones = Receta.Raciones;
+        _formulario.TiempoDePreparacion = Receta.TiempoDePreparacion;
         _formulario.Ingredientes = Receta.Ingredientes
             .Select(linea => new LineaEditable
             {
@@ -200,6 +211,10 @@
         _formulario.TipoDePlato = borrador.TipoDePlato;
         _formulario.Elaboracion = borrador.Elaboracion;
         _formulario.Raciones = borrador.Raciones;
+        // La importación (011/033) no rellena esto: no hay analizador de
+        // duraciones todavía (039, "Fuera de alcance"). Queda en blanco, como
+        // ya pasa con las etiquetas.
+        _formulario.TiempoDePreparacion = borrador.TiempoDePreparacion;
 
         _formulario.Ingredientes = borrador.Ingredientes.Count > 0
             ? borrador.Ingredientes
@@ -260,6 +275,7 @@
             TipoDePlato = _formulario.TipoDePlato,
             Elaboracion = _formulario.Elaboracion,
             Raciones = _formulario.Raciones,
+            TiempoDePreparacion = _formulario.TiempoDePreparacion,
             Ingredientes = _formulario.Ingredientes
                 .Where(linea => !string.IsNullOrWhiteSpace(linea.Nombre))
                 .Select(linea => new LineaDeIngredientePeticion(
@@ -296,6 +312,11 @@
         [Range(PeticionDeReceta.RacionesMinimas, PeticionDeReceta.RacionesMaximas,
             ErrorMessage = "Las raciones deben estar entre {1} y {2}.")]
         public int? Raciones { get; set; }
+
+        /// <summary>Opcional: una receta puede no decir cuánto tarda.</summary>
+        [Range(PeticionDeReceta.TiempoDePreparacionMinimo, PeticionDeReceta.TiempoDePreparacionMaximo,
+            ErrorMessage = "El tiempo de preparación debe estar entre {1} y {2} minutos.")]
+        public int? TiempoDePreparacion { get; set; }
 
         public List<LineaEditable> Ingredientes { get; set; } = [new()];
 

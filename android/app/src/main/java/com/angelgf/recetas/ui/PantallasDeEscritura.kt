@@ -103,6 +103,11 @@ fun PantallaDeFormulario(
     var raciones by rememberSaveable(existente?.id, borrador) {
         mutableStateOf((existente?.raciones ?: borrador?.raciones)?.toString() ?: "")
     }
+    // La importación (011/033) no rellena esto: no hay analizador de duraciones
+    // todavía (039, "Fuera de alcance"). Por eso solo mira `existente`.
+    var tiempoDePreparacion by rememberSaveable(existente?.id, borrador) {
+        mutableStateOf(existente?.tiempoDePreparacion?.toString() ?: "")
+    }
     var etiquetas by rememberSaveable(existente?.id, borrador) {
         mutableStateOf(existente?.etiquetas?.joinToString(", ") ?: "")
     }
@@ -156,6 +161,16 @@ fun PantallaDeFormulario(
                 value = raciones,
                 onValueChange = { nuevo -> raciones = nuevo.filter { it.isDigit() }.take(3) },
                 label = { Text("Raciones (opcional)") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = tiempoDePreparacion,
+                onValueChange = { nuevo -> tiempoDePreparacion = nuevo.filter { it.isDigit() }.take(3) },
+                label = { Text("Tiempo de preparación en minutos (opcional)") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
@@ -249,6 +264,7 @@ fun PantallaDeFormulario(
                             tipoDePlato = tipo,
                             elaboracion = elaboracion.trim(),
                             raciones = raciones.toIntOrNull(),
+                            tiempoDePreparacion = tiempoDePreparacion.toIntOrNull(),
                             ingredientes = ingredientes
                                 .filter { it.nombre.isNotBlank() }
                                 .map {

@@ -188,6 +188,7 @@ private fun ListaDeRecetas(
                         Text(receta.nombre, fontWeight = FontWeight.SemiBold)
                         Text(
                             Etiquetas.deTipo(receta.tipoDePlato)
+                                + (receta.tiempoDePreparacion?.let { " · $it min" } ?: "")
                                 + if (receta.visibilidad == "Publica") " · Publicada" else "",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -246,7 +247,8 @@ fun PantallaDeFicha(estado: EstadoDeLaApp, modelo: AppViewModel, alElegirFoto: (
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             Etiquetas.deTipo(receta.tipoDePlato)
-                                + (receta.raciones?.let { " · $it ${if (it == 1) "ración" else "raciones"}" } ?: ""),
+                                + (receta.raciones?.let { " · $it ${if (it == 1) "ración" else "raciones"}" } ?: "")
+                                + (receta.tiempoDePreparacion?.let { " · $it min" } ?: ""),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -628,6 +630,7 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
     var etiquetas by rememberSaveable { mutableStateOf("") }
     var tengo by rememberSaveable { mutableStateOf("") }
     var tipo by rememberSaveable { mutableStateOf("") }
+    var tiempoMaximo by rememberSaveable { mutableStateOf("") }
 
     Column(Modifier.fillMaxSize()) {
         Barra(titulo = "Buscar", modelo = modelo, atras = { modelo.irAlRecetario() })
@@ -677,6 +680,18 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
 
             Spacer(Modifier.height(8.dp))
 
+            OutlinedTextField(
+                value = tiempoMaximo,
+                onValueChange = { nuevo -> tiempoMaximo = nuevo.filter { it.isDigit() }.take(3) },
+                label = { Text("Listo en máximo (minutos)") },
+                supportingText = { Text("Descarta lo más lento, y lo que no dice cuánto tarda.") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(8.dp))
+
             Desplegable(
                 "Tipo de plato",
                 listOf("" to "Cualquiera") + TiposDePlato,
@@ -687,7 +702,10 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
             Spacer(Modifier.height(12.dp))
 
             Button(
-                onClick = { modelo.buscar(nombre, ingredientes, tipo.ifBlank { null }, etiquetas, tengo) },
+                onClick = {
+                    modelo.buscar(nombre, ingredientes, tipo.ifBlank { null }, etiquetas, tengo,
+                        tiempoMaximo.toIntOrNull())
+                },
                 enabled = !estado.cargando,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -714,7 +732,8 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
                         Button(
                             onClick = {
                                 modelo.buscar(
-                                    nombre, ingredientes, tipo.ifBlank { null }, etiquetas, tengo, cargarMas = true)
+                                    nombre, ingredientes, tipo.ifBlank { null }, etiquetas, tengo,
+                                    tiempoMaximo.toIntOrNull(), cargarMas = true)
                             },
                             enabled = !estado.cargando,
                             modifier = Modifier.fillMaxWidth()

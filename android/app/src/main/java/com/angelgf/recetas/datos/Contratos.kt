@@ -46,7 +46,10 @@ data class ResumenDeReceta(
     // la respuesta es 0 -"no falta nada" es un resultado válido y distinto de
     // "no se ha preguntado".
     val ingredientesQueFaltan: Int? = null,
-    val ingredientesTotales: Int? = null
+    val ingredientesTotales: Int? = null,
+
+    /** Minutos que lleva prepararla, o `null` si no lo dice (039). */
+    val tiempoDePreparacion: Int? = null
 )
 
 @Serializable
@@ -78,6 +81,9 @@ data class RespuestaDeReceta(
     val esMia: Boolean = true,
     val raciones: Int? = null,
     val racionesMostradas: Int? = null,
+
+    /** Minutos que lleva prepararla, o `null` si no lo dice (039). */
+    val tiempoDePreparacion: Int? = null,
 
     /**
      * Si quien pregunta puede retirar esta receta de la parte publica sin ser su
@@ -120,7 +126,10 @@ data class PeticionDeReceta(
     val raciones: Int? = null,
 
     /** Palabras libres (024), complemento de `tipoDePlato`, no obligatorio. */
-    val etiquetas: List<String> = emptyList()
+    val etiquetas: List<String> = emptyList(),
+
+    /** Minutos que lleva prepararla, opcional (039). */
+    val tiempoDePreparacion: Int? = null
 )
 
 @Serializable

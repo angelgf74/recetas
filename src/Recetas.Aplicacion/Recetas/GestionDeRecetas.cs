@@ -12,13 +12,15 @@ namespace Recetas.Aplicacion.Recetas;
 /// Palabras libres, tal como las escribió el usuario. Puede estar vacía: son un
 /// complemento de <paramref name="TipoDePlato"/>, no una obligación.
 /// </param>
+/// <param name="TiempoDePreparacion">Minutos que lleva prepararla, o <c>null</c> si no se sabe (039).</param>
 public sealed record DatosDeReceta(
     string Nombre,
     TipoDePlato TipoDePlato,
     string Elaboracion,
     IReadOnlyCollection<LineaDeIngrediente> Ingredientes,
     int? Raciones = null,
-    IReadOnlyCollection<string> Etiquetas = null!);
+    IReadOnlyCollection<string> Etiquetas = null!,
+    int? TiempoDePreparacion = null);
 
 /// <summary>
 /// Resultado de las operaciones que pueden fallar por permisos o por datos.
@@ -77,7 +79,8 @@ public sealed class GestionDeRecetas(
             // La visibilidad no se pasa: Receta.Crear la fija en Privada y no hay
             // forma de pedir otra cosa. Publicar llega con la feature 005.
             receta = Receta.Crear(
-                autorId, datos.Nombre, datos.TipoDePlato, datos.Elaboracion, reloj.Ahora, datos.Raciones);
+                autorId, datos.Nombre, datos.TipoDePlato, datos.Elaboracion, reloj.Ahora, datos.Raciones,
+                datos.TiempoDePreparacion);
             receta.ReemplazarIngredientes(lineas);
             receta.ReemplazarEtiquetas(etiquetaIds);
         }
@@ -169,7 +172,8 @@ public sealed class GestionDeRecetas(
         try
         {
             receta.Actualizar(
-                datos.Nombre, datos.TipoDePlato, datos.Elaboracion, reloj.Ahora, datos.Raciones);
+                datos.Nombre, datos.TipoDePlato, datos.Elaboracion, reloj.Ahora, datos.Raciones,
+                datos.TiempoDePreparacion);
             receta.ReemplazarIngredientes(lineas);
             receta.ReemplazarEtiquetas(etiquetaIds);
         }

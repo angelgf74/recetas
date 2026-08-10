@@ -21,12 +21,18 @@ namespace Recetas.Dominio.Recetas;
 /// cuántos ingredientes de la receta no están en esta lista, de menos a más.
 /// Una receta a la que le falta todo sigue apareciendo, la última.
 /// </param>
+/// <param name="TiempoMaximo">
+/// Minutos como mucho (039). Descarta las recetas más lentas, y también las
+/// que no dicen cuánto tardan: lo que no se puede confirmar, no cuenta como
+/// que sí. <c>null</c> no filtra nada, igual que el resto de criterios.
+/// </param>
 public sealed record CriteriosDeBusqueda(
     string? Nombre,
     IReadOnlyCollection<string> Ingredientes,
     TipoDePlato? TipoDePlato,
     IReadOnlyCollection<string> Etiquetas,
-    IReadOnlyCollection<string> Tengo)
+    IReadOnlyCollection<string> Tengo,
+    int? TiempoMaximo)
 {
     /// <summary>Construye los criterios normalizando el texto tal como llega del usuario.</summary>
     public static CriteriosDeBusqueda Crear(
@@ -34,7 +40,8 @@ public sealed record CriteriosDeBusqueda(
         IEnumerable<string>? ingredientes,
         TipoDePlato? tipoDePlato,
         IEnumerable<string>? etiquetas = null,
-        IEnumerable<string>? tengo = null)
+        IEnumerable<string>? tengo = null,
+        int? tiempoMaximo = null)
     {
         // La consulta pasa por la MISMA normalización que el texto guardado. Si
         // cada lado usara reglas distintas no casarían nunca, y el fallo sería
@@ -64,6 +71,7 @@ public sealed record CriteriosDeBusqueda(
             ingredientesNormalizados,
             tipoDePlato,
             etiquetasNormalizadas,
-            tengoNormalizado);
+            tengoNormalizado,
+            tiempoMaximo);
     }
 }

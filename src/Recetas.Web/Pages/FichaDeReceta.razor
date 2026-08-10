@@ -28,6 +28,10 @@
                 <h1>@_receta.Nombre</h1>
                 <p class="meta">
                     @TextosDeEnumerado.DeTipo(_receta.TipoDePlato)
+                    @if (_receta.TiempoDePreparacion is { } minutos)
+                    {
+                        @($" · {minutos} min")
+                    }
                     @if (_receta.Visibilidad == "Publica")
                     {
                         <span class="marca marca-publica">Publicada</span>

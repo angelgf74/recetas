@@ -299,7 +299,8 @@ public sealed class ClienteDeApi(HttpClient http)
         string? tipo,
         IEnumerable<string>? etiquetas = null,
         IEnumerable<string>? tengo = null,
-        int desde = 0)
+        int desde = 0,
+        int? tiempoMaximo = null)
     {
         var partes = new List<string>();
 
@@ -332,6 +333,11 @@ public sealed class ClienteDeApi(HttpClient http)
         if (desde > 0)
         {
             partes.Add($"desde={desde}");
+        }
+
+        if (tiempoMaximo is { } minutos)
+        {
+            partes.Add($"tiempoMaximo={minutos}");
         }
 
         var consulta = partes.Count > 0 ? "?" + string.Join("&", partes) : string.Empty;

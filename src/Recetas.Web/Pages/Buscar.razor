@@ -41,6 +41,14 @@
         </div>
 
         <div class="campo">
+            <label for="tiempo-maximo">Listo en máximo (minutos)</label>
+            <input id="tiempo-maximo" type="number" min="1" max="600" @bind="_tiempoMaximo" />
+            <p class="ayuda">
+                Opcional. Descarta las recetas más lentas, y las que no dicen cuánto tardan.
+            </p>
+        </div>
+
+        <div class="campo">
             <label for="tipo">Tipo de plato</label>
             <select id="tipo" @bind="_tipo">
                 <option value="">Cualquiera</option>
@@ -89,6 +97,10 @@
                                 <span class="nombre">@receta.Nombre</span>
                                 <span class="meta">
                                     @TextosDeEnumerado.DeTipo(receta.TipoDePlato)
+                                    @if (receta.TiempoDePreparacion is { } minutos)
+                                    {
+                                        @($" · {minutos} min")
+                                    }
                                     @if (!receta.EsMia)
                                     {
                                         <span class="marca">De otra persona</span>
@@ -129,6 +141,7 @@
     private string _etiquetas = string.Empty;
     private string _tengo = string.Empty;
     private string _tipo = string.Empty;
+    private int? _tiempoMaximo;
 
     private List<ResumenDeReceta>? _resultados;
     private bool _hayMas;
@@ -195,6 +208,6 @@
         var tengo = _tengo
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        return Api.BuscarAsync(_nombre, ingredientes, _tipo, etiquetas, tengo, desde);
+        return Api.BuscarAsync(_nombre, ingredientes, _tipo, etiquetas, tengo, desde, _tiempoMaximo);
     }
 }

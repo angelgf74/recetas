@@ -216,7 +216,8 @@ public static class RecetasEndpoints
         CancellationToken cancelacion,
         string? nombre = null,
         string? tipo = null,
-        int desde = 0)
+        int desde = 0,
+        int? tiempoMaximo = null)
     {
         if (!usuario.TryObtenerId(out var usuarioId))
         {
@@ -227,6 +228,14 @@ public static class RecetasEndpoints
         if (desde < 0)
         {
             return Results.BadRequest(new RespuestaDeError("Revisa los datos introducidos."));
+        }
+
+        if (tiempoMaximo is { } minutos
+            && minutos is < PeticionDeReceta.TiempoDePreparacionMinimo or > PeticionDeReceta.TiempoDePreparacionMaximo)
+        {
+            return Results.BadRequest(new RespuestaDeError(
+                $"El tiempo máximo debe estar entre {PeticionDeReceta.TiempoDePreparacionMinimo} "
+                + $"y {PeticionDeReceta.TiempoDePreparacionMaximo} minutos."));
         }
 
         TipoDePlato? tipoDePlato = null;
@@ -247,7 +256,7 @@ public static class RecetasEndpoints
         var etiquetas = peticion.Query["etiqueta"].Where(valor => valor is not null).ToList()!;
         var tengo = peticion.Query["tengo"].Where(valor => valor is not null).ToList()!;
 
-        var criterios = CriteriosDeBusqueda.Crear(nombre, ingredientes!, tipoDePlato, etiquetas!, tengo!);
+        var criterios = CriteriosDeBusqueda.Crear(nombre, ingredientes!, tipoDePlato, etiquetas!, tengo!, tiempoMaximo);
 
         var (resultados, hayMas) = await gestion.BuscarAsync(usuarioId, criterios, desde, cancelacion);
 
@@ -442,8 +451,16 @@ public static class RecetasEndpoints
             return false;
         }
 
+        if (peticion.TiempoDePreparacion is { } tiempoDePreparacion
+            && tiempoDePreparacion is < PeticionDeReceta.TiempoDePreparacionMinimo
+                or > PeticionDeReceta.TiempoDePreparacionMaximo)
+        {
+            return false;
+        }
+
         datos = new DatosDeReceta(
-            peticion.Nombre, tipo, peticion.Elaboracion, lineas, peticion.Raciones, peticion.Etiquetas);
+            peticion.Nombre, tipo, peticion.Elaboracion, lineas, peticion.Raciones, peticion.Etiquetas,
+            peticion.TiempoDePreparacion);
         return true;
     }
 
@@ -461,7 +478,8 @@ public static class RecetasEndpoints
             receta.EsDe(usuarioId),
             receta.FotoDePortada?.Id,
             ingredientesQueFaltan,
-            ingredientesTotales);
+            ingredientesTotales,
+            receta.TiempoDePreparacion);
 
     /// <param name="racionesPedidas">
     /// Raciones a las que ajustar las cantidades, o <c>null</c> para devolverlas tal
@@ -510,7 +528,8 @@ public static class RecetasEndpoints
                 .Select(vinculo => vinculo.Etiqueta?.Nombre.Valor ?? string.Empty)
                 .Where(nombre => nombre.Length > 0)
                 .OrderBy(nombre => nombre, StringComparer.Ordinal)
-                .ToList());
+                .ToList(),
+            receta.TiempoDePreparacion);
 
     private static IResult NoEncontrada() =>
         Results.Json(new RespuestaDeError(MensajeDeNoEncontrada), statusCode: StatusCodes.Status404NotFound);

@@ -59,6 +59,20 @@ public sealed class PeticionDeReceta
 
     /// <summary>Debe coincidir con <c>Receta.MaximoDeEtiquetas</c> en el dominio.</summary>
     public const int MaximoDeEtiquetas = 10;
+
+    /// <summary>
+    /// Minutos que lleva prepararla. Opcional: las recetas anteriores a la
+    /// feature 039 no lo dicen, y sin ese dato la búsqueda por tiempo simplemente
+    /// no la encuentra.
+    /// </summary>
+    [Range(TiempoDePreparacionMinimo, TiempoDePreparacionMaximo,
+        ErrorMessage = "El tiempo de preparación debe estar entre {1} y {2} minutos.")]
+    public int? TiempoDePreparacion { get; set; }
+
+    /// <summary>Debe coincidir con <c>Receta</c> en el dominio; se repite porque Contratos no lo referencia.</summary>
+    public const int TiempoDePreparacionMinimo = 1;
+
+    public const int TiempoDePreparacionMaximo = 600;
 }
 
 /// <param name="Nombre">Nombre normalizado del ingrediente.</param>
@@ -145,7 +159,9 @@ public sealed record RespuestaDeReceta(
     /// añadirlas ahí costaría una consulta más por cada receta del listado.
     /// Mismo argumento que llevó a dejar <c>EsFavorita</c> fuera del resumen.
     /// </remarks>
-    IReadOnlyCollection<string>? Etiquetas = null);
+    IReadOnlyCollection<string>? Etiquetas = null,
+    /// <summary>Minutos que lleva prepararla, o <c>null</c> si no lo dice (039).</summary>
+    int? TiempoDePreparacion = null);
 
 /// <summary>
 /// Receta en un listado: sin ingredientes ni elaboración.
@@ -190,7 +206,16 @@ public sealed record ResumenDeReceta(
     /// Ingredientes totales de la receta, para el "N de M" de la interfaz. Mismo
     /// <c>null</c> que <see cref="IngredientesQueFaltan"/> cuando no aplica.
     /// </summary>
-    int? IngredientesTotales = null);
+    int? IngredientesTotales = null,
+    /// <summary>
+    /// Minutos que lleva prepararla, o <c>null</c> si no lo dice (039).
+    /// </summary>
+    /// <remarks>
+    /// A diferencia de <see cref="IngredientesQueFaltan"/>, no depende de la
+    /// búsqueda: es la propia columna de la receta, así que va siempre —también
+    /// en el recetario y en favoritos—, no solo cuando se busca por tiempo.
+    /// </remarks>
+    int? TiempoDePreparacion = null);
 
 /// <param name="Resultados">Recetas encontradas, ya acotadas al tope.</param>
 /// <param name="HayMas">

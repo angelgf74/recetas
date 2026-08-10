@@ -94,6 +94,14 @@ public sealed class RepositorioDeRecetasEf(RecetasDbContext contexto) : IReposit
             consulta = consulta.Where(receta => receta.TipoDePlato == tipo);
         }
 
+        if (criterios.TiempoMaximo is { } tiempoMaximo)
+        {
+            // Excluye también lo que no declara tiempo (039): lo que no se puede
+            // confirmar, no cuenta como que sí, igual que el resto de criterios.
+            consulta = consulta.Where(receta =>
+                receta.TiempoDePreparacion != null && receta.TiempoDePreparacion <= tiempoMaximo);
+        }
+
         // Un Where por ingrediente, no un Contains sobre la lista: así se exige
         // que estén TODOS. Un único Any con una lista significaría "cualquiera de
         // ellos", que es lo contrario de lo que se busca al afinar.

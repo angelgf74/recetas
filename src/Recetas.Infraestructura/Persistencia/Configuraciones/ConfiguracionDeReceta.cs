@@ -57,6 +57,11 @@ public sealed class ConfiguracionDeReceta : IEntityTypeConfiguration<Receta>
         constructor.Property(receta => receta.Raciones)
             .HasColumnName("raciones");
 
+        // Nula por el mismo motivo que Raciones: no hay valor por defecto
+        // razonable para lo que no se sabe (039).
+        constructor.Property(receta => receta.TiempoDePreparacion)
+            .HasColumnName("tiempo_de_preparacion");
+
         constructor.Property(receta => receta.Visibilidad)
             .HasColumnName("visibilidad")
             .HasConversion<string>()

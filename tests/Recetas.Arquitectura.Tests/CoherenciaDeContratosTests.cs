@@ -44,4 +44,16 @@ public class CoherenciaDeContratosTests
     {
         Assert.Equal(Receta.RacionesMaximas, PeticionDeReceta.RacionesMaximas);
     }
+
+    [Fact]
+    public void ElTiempoDePreparacionMinimo_CoincideEnDominioYContratos()
+    {
+        Assert.Equal(Receta.TiempoDePreparacionMinimo, PeticionDeReceta.TiempoDePreparacionMinimo);
+    }
+
+    [Fact]
+    public void ElTiempoDePreparacionMaximo_CoincideEnDominioYContratos()
+    {
+        Assert.Equal(Receta.TiempoDePreparacionMaximo, PeticionDeReceta.TiempoDePreparacionMaximo);
+    }
 }

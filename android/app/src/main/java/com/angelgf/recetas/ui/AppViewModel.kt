@@ -438,6 +438,7 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
         tipoDePlato: String?,
         etiquetas: String,
         tengo: String = "",
+        tiempoMaximo: Int? = null,
         cargarMas: Boolean = false
     ) {
         val listaDeIngredientes = ingredientes.split(',').map { it.trim() }.filter { it.isNotEmpty() }
@@ -447,8 +448,8 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
 
         lanzar {
             when (
-                val resultado =
-                    api.buscar(nombre, listaDeIngredientes, tipoDePlato, listaDeEtiquetas, listaDeTengo, desde)
+                val resultado = api.buscar(
+                    nombre, listaDeIngredientes, tipoDePlato, listaDeEtiquetas, listaDeTengo, desde, tiempoMaximo)
             ) {
                 is Resultado.Correcto -> _estado.update {
                     it.copy(

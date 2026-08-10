@@ -13,6 +13,17 @@ public sealed class Receta
     /// <summary>Tope alto pero finito: evita factores absurdos al escalar.</summary>
     public const int RacionesMaximas = 100;
 
+    public const int TiempoDePreparacionMinimo = 1;
+
+    /// <summary>
+    /// Diez horas: alto pero finito, para no dejar el campo sin fondo. A
+    /// diferencia del tope de raciones, el motivo no es evitar un cálculo
+    /// absurdo —aquí no se escala nada—, sino que una receta más lenta que eso
+    /// ya no es del tipo de cosa que este producto ayuda a encontrar con
+    /// prisa (039).
+    /// </summary>
+    public const int TiempoDePreparacionMaximo = 600;
+
     /// <summary>
     /// Tope de etiquetas por receta. Sin él, el campo sería una forma de meter
     /// texto libre sin límite, que es justo lo que ya cubre la elaboración con
@@ -31,6 +42,7 @@ public sealed class Receta
         TipoDePlato tipoDePlato,
         string elaboracion,
         int? raciones,
+        int? tiempoDePreparacion,
         DateTimeOffset ahora)
     {
         Id = id;
@@ -40,6 +52,7 @@ public sealed class Receta
         TipoDePlato = tipoDePlato;
         Elaboracion = elaboracion;
         Raciones = raciones;
+        TiempoDePreparacion = tiempoDePreparacion;
         Visibilidad = Visibilidad.Privada;
         FechaDeCreacion = ahora;
         FechaDeModificacion = ahora;
@@ -85,6 +98,17 @@ public sealed class Receta
     /// justo lo que hay que mostrar.
     /// </remarks>
     public int? Raciones { get; private set; }
+
+    /// <summary>
+    /// Cuántos minutos lleva prepararla, o <c>null</c> si no se sabe (039).
+    /// </summary>
+    /// <remarks>
+    /// Opcional por el mismo motivo que <see cref="Raciones"/>: las recetas que
+    /// ya existen no lo dicen, y ponerles un valor inventado sería peor que no
+    /// decir nada. Sin él, la receta simplemente no entra en una búsqueda que
+    /// pida un tiempo máximo.
+    /// </remarks>
+    public int? TiempoDePreparacion { get; private set; }
 
     /// <summary>
     /// Quién puede leerla. Solo la cambia la feature 005: aquí no hay ninguna
@@ -156,7 +180,8 @@ public sealed class Receta
         TipoDePlato tipoDePlato,
         string elaboracion,
         DateTimeOffset ahora,
-        int? raciones = null)
+        int? raciones = null,
+        int? tiempoDePreparacion = null)
     {
         if (autorId == Guid.Empty)
         {
@@ -170,6 +195,7 @@ public sealed class Receta
             tipoDePlato,
             ValidarElaboracion(elaboracion),
             ValidarRaciones(raciones),
+            ValidarTiempoDePreparacion(tiempoDePreparacion),
             ahora);
     }
 
@@ -299,7 +325,8 @@ public sealed class Receta
         TipoDePlato tipoDePlato,
         string elaboracion,
         DateTimeOffset ahora,
-        int? raciones = null)
+        int? raciones = null,
+        int? tiempoDePreparacion = null)
     {
         // Ni el autor ni la visibilidad se tocan: no son datos que la edición
         // pueda cambiar, y por eso ni siquiera aparecen como parámetros.
@@ -310,9 +337,10 @@ public sealed class Receta
         TipoDePlato = tipoDePlato;
         Elaboracion = ValidarElaboracion(elaboracion);
 
-        // Se admite volver a null: quitar las raciones es una edición legítima
-        // ("resulta que no sé para cuántos es").
+        // Se admite volver a null: quitar las raciones (o el tiempo) es una
+        // edición legítima ("resulta que no sé para cuántos es"/"no sé cuánto tarda").
         Raciones = ValidarRaciones(raciones);
+        TiempoDePreparacion = ValidarTiempoDePreparacion(tiempoDePreparacion);
         FechaDeModificacion = ahora;
     }
 
@@ -417,6 +445,16 @@ public sealed class Receta
         _ => throw new ArgumentOutOfRangeException(
             nameof(raciones),
             $"Las raciones deben estar entre {RacionesMinimas} y {RacionesMaximas}.")
+    };
+
+    private static int? ValidarTiempoDePreparacion(int? tiempoDePreparacion) => tiempoDePreparacion switch
+    {
+        null => null,
+        >= TiempoDePreparacionMinimo and <= TiempoDePreparacionMaximo => tiempoDePreparacion,
+        _ => throw new ArgumentOutOfRangeException(
+            nameof(tiempoDePreparacion),
+            $"El tiempo de preparación debe estar entre {TiempoDePreparacionMinimo} "
+            + $"y {TiempoDePreparacionMaximo} minutos.")
     };
 
     private static string ValidarNombre(string nombre)
