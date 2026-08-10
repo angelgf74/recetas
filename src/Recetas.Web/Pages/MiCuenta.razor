@@ -97,6 +97,27 @@
         </section>
 
         <section>
+            <h2>Cerrar todas las sesiones</h2>
+
+            <p class="ayuda">
+                Cierra la sesión en todos los dispositivos donde hayas iniciado sesión,
+                incluido este. Útil si crees que alguien más tiene acceso a tu cuenta.
+            </p>
+
+            @if (_avisoDeSesiones is not null)
+            {
+                <div class="aviso @(_avisoDeSesiones.Correcta ? "aviso-exito" : "aviso-error")" role="alert">
+                    @_avisoDeSesiones.Mensaje
+                </div>
+            }
+
+            <button type="button" class="boton boton-secundario"
+                    disabled="@_cerrandoSesiones" @onclick="CerrarTodasLasSesionesAsync">
+                @(_cerrandoSesiones ? "Cerrando…" : "Cerrar todas las sesiones")
+            </button>
+        </section>
+
+        <section>
             <h2>Enviar una sugerencia</h2>
 
             <p class="ayuda">
@@ -180,6 +201,9 @@
     private bool _cambiandoContrasena;
     private ResultadoDeLlamada? _avisoDeContrasena;
 
+    private bool _cerrandoSesiones;
+    private ResultadoDeLlamada? _avisoDeSesiones;
+
     private string _textoDeLaSugerencia = string.Empty;
     private string _tipoDeSugerencia = "Mejora";
     private bool _enviandoSugerencia;
@@ -243,6 +267,26 @@
         }
 
         _cambiandoContrasena = false;
+    }
+
+    private async Task CerrarTodasLasSesionesAsync()
+    {
+        _cerrandoSesiones = true;
+        _avisoDeSesiones = null;
+
+        var resultado = await Api.CerrarTodasLasSesionesAsync();
+
+        if (resultado.Correcta)
+        {
+            // El token de esta misma pestaña acaba de dejar de valer: sin esto,
+            // seguiría pareciendo con sesión hasta la siguiente petición.
+            await Sesion.CerrarAsync();
+            Navegacion.NavigateTo("/", forceLoad: true);
+            return;
+        }
+
+        _avisoDeSesiones = resultado;
+        _cerrandoSesiones = false;
     }
 
     private async Task EnviarSugerenciaAsync()

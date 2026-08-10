@@ -42,6 +42,10 @@ public sealed class ClienteDeApi(HttpClient http)
         EnviarAsync(HttpMethod.Put, "yo/contrasena",
             new PeticionDeCambioDeContrasena { ContrasenaActual = actual, ContrasenaNueva = nueva });
 
+    /// <summary>Cierra todas las sesiones abiertas, incluida esta (035).</summary>
+    public Task<ResultadoDeLlamada> CerrarTodasLasSesionesAsync() =>
+        EnviarAsync(HttpMethod.Post, "yo/sesiones/cerrar");
+
     public async Task<(ResultadoDeLlamada Resultado, RespuestaDeInicioDeSesion? Acceso)> IniciarSesionAsync(
         string correo,
         string contrasena)

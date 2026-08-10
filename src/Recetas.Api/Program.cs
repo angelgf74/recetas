@@ -1,7 +1,9 @@
 using System.Net;
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Recetas.Api.Endpoints;
 using Recetas.Aplicacion;
@@ -53,6 +55,51 @@ constructor.Services
             ValidateLifetime = true,
             // Sin margen de cortesía: la caducidad significa lo que dice.
             ClockSkew = TimeSpan.Zero
+        };
+
+        // 035: la firma y la caducidad no bastan para decidir si la sesión sigue
+        // abierta. Se compara la versión de credenciales del token contra la
+        // actual en la base de datos — cambiar la contraseña o pulsar "cerrar
+        // todas las sesiones" la sube, así que un token anterior deja de valer
+        // aquí, no en cada endpoint por separado.
+        //
+        // No se inyecta por constructor porque AddJwtBearer se configura antes
+        // de que exista el contenedor de la petición: se resuelve desde
+        // RequestServices, con alcance de petición.
+        opciones.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async contexto =>
+            {
+                // El "sub" puede llegar remapeado a ClaimTypes.NameIdentifier según
+                // la configuración de mapeo de claims entrantes: mismo fallback que
+                // ya usa UsuarioAutenticado.TryObtenerId.
+                var idText = contexto.Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                    ?? contexto.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var versionText = contexto.Principal?.FindFirstValue(ClaimsPropios.VersionDeCredenciales);
+
+                // Sin alguno de los dos claims —incluye todo JWT emitido antes de
+                // desplegar esta feature— no hay con qué comparar: se trata como
+                // sesión cerrada, no como válida por omisión.
+                if (!Guid.TryParse(idText, out var usuarioId)
+                    || !int.TryParse(versionText, out var version))
+                {
+                    contexto.Fail("El token no lleva versión de credenciales.");
+                    return;
+                }
+
+                var repositorio = contexto.HttpContext.RequestServices
+                    .GetRequiredService<IRepositorioDeUsuarios>();
+
+                var versionActual = await repositorio.ObtenerVersionDeCredencialesAsync(
+                    usuarioId, contexto.HttpContext.RequestAborted);
+
+                // null: la cuenta ya no existe (016). Distinto de la versión: ambos
+                // casos cierran la sesión igual.
+                if (versionActual is null || versionActual != version)
+                {
+                    contexto.Fail("La sesión se ha cerrado.");
+                }
+            }
         };
     });
 

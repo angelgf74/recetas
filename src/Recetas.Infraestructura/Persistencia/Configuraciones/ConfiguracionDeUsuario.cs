@@ -40,5 +40,12 @@ public sealed class ConfiguracionDeUsuario : IEntityTypeConfiguration<Usuario>
         // Nula mientras nadie la haya cambiado desde el alta.
         constructor.Property(usuario => usuario.FechaDeCambioDeContrasena)
             .HasColumnName("fecha_de_cambio_de_contrasena");
+
+        // Empieza en 1, nunca en 0 (035): así un JWT sin este claim —los
+        // emitidos antes de esta feature— nunca coincide por accidente.
+        constructor.Property(usuario => usuario.VersionDeCredenciales)
+            .HasColumnName("version_de_credenciales")
+            .HasDefaultValue(1)
+            .IsRequired();
     }
 }

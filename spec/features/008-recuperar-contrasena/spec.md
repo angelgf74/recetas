@@ -64,18 +64,17 @@ enviado por correo—, así que el coste es bajo y el agujero, grande.
 - **Preguntas de seguridad** o cualquier otra vía de recuperación que no sea el correo.
 - **Verificación en dos pasos.**
 
-## ⚠ Limitación conocida: las sesiones abiertas sobreviven
+## Las sesiones abiertas se cierran al restablecer (035)
 
-Restablecer la contraseña **no cierra las sesiones ya iniciadas**. Un JWT emitido
-antes del cambio sigue siendo válido hasta que caduque, hasta siete días después.
+Restablecer la contraseña **cierra las sesiones ya iniciadas**: un JWT
+emitido antes del cambio deja de valer en la siguiente petición que haga,
+justo el escenario que motiva restablecer —alguien robó la contraseña y
+entró; cambiarla le corta el acceso futuro **y** le echa de la sesión que ya
+tenía abierta—.
 
-Importa en el escenario que motiva restablecer: si alguien te robó la contraseña
-y entró, cambiarla le corta el acceso futuro pero **no le echa de la sesión que ya
-tiene abierta**.
-
-Cerrarlas exigiría dejar de confiar solo en la firma del token y comprobar algo
-en la base de datos en cada petición —una marca de versión de credenciales, o una
-lista de revocación—, que es precisamente lo que la feature 002 evitó al elegir
-JWT sin estado. No se resuelve aquí porque cambia una decisión de arquitectura, no
-porque se haya pasado por alto. Queda anotado para valorarlo junto con los tokens
-de refresco, que están en el mismo backlog.
+Hasta la 035 esto era una limitación conocida y documentada: cerrarlas
+exigía dejar de confiar solo en la firma del token y comprobar algo en la
+base de datos en cada petición, precisamente lo que la 002 evitó al elegir
+JWT sin estado. Se decidió aparte, no de pasada; el detalle de esa decisión
+—versión de credenciales, no lista de revocación— está en
+`spec/features/035-cerrar-sesiones-al-cambiar-contrasena/spec.md`.

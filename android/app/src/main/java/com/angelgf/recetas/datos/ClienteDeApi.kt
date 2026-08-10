@@ -199,6 +199,14 @@ class ClienteDeApi(
             }
         }
 
+    /** Cierra todas las sesiones abiertas, incluida esta (035). */
+    suspend fun cerrarTodasLasSesiones(): Resultado<Unit> =
+        envolver {
+            val respuesta = http.post("yo/sesiones/cerrar")
+
+            sinContenido(respuesta)
+        }
+
     // ----------------------------------------------------- Sugerencias
 
     suspend fun enviarSugerencia(texto: String, tipo: String? = null): Resultado<Unit> =

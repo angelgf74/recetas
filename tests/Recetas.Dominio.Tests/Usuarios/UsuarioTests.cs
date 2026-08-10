@@ -15,6 +15,49 @@ public class UsuarioTests
         Assert.Null(Crear().FechaDeCambioDeContrasena);
     }
 
+    /// <summary>
+    /// Nunca 0 (035): así un JWT sin este claim —los emitidos antes de esta
+    /// feature— o con un valor puesto a mano nunca coincide por accidente.
+    /// </summary>
+    [Fact]
+    public void ReciénCreado_TieneVersionDeCredencialesUno()
+    {
+        Assert.Equal(1, Crear().VersionDeCredenciales);
+    }
+
+    [Fact]
+    public void CambiarContrasena_SubeLaVersionDeCredenciales()
+    {
+        var usuario = Crear();
+
+        usuario.CambiarContrasena("hash-nuevo", Alta.AddDays(30));
+
+        Assert.Equal(2, usuario.VersionDeCredenciales);
+    }
+
+    [Fact]
+    public void InvalidarSesiones_SubeLaVersionDeCredencialesSinTocarLaContrasena()
+    {
+        var usuario = Crear();
+
+        usuario.InvalidarSesiones();
+
+        Assert.Equal(2, usuario.VersionDeCredenciales);
+        Assert.Equal("hash-original", usuario.HashDeContrasena);
+        Assert.Null(usuario.FechaDeCambioDeContrasena);
+    }
+
+    [Fact]
+    public void InvalidarSesiones_LlamadaDosVeces_SubeDosVeces()
+    {
+        var usuario = Crear();
+
+        usuario.InvalidarSesiones();
+        usuario.InvalidarSesiones();
+
+        Assert.Equal(3, usuario.VersionDeCredenciales);
+    }
+
     [Fact]
     public void CambiarContrasena_SustituyeElHashYAnotaCuando()
     {
@@ -39,6 +82,7 @@ public class UsuarioTests
         // Y el usuario se queda como estaba: un hash en blanco dejaría la cuenta
         // sin contraseña utilizable.
         Assert.Equal("hash-original", usuario.HashDeContrasena);
+        Assert.Equal(1, usuario.VersionDeCredenciales);
     }
 
     [Fact]

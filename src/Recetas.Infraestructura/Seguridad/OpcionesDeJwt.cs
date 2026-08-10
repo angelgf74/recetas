@@ -20,8 +20,9 @@ public sealed class OpcionesDeJwt
 
     /// <summary>
     /// Duración de la sesión. Amplia a propósito: sin tokens de refresco, una
-    /// caducidad corta obligaría a escribir la contraseña a diario. Contrapartida
-    /// asumida y anotada: no hay revocación, el token vale hasta que expira.
+    /// caducidad corta obligaría a escribir la contraseña a diario. La revocación
+    /// "todos a la vez" existe desde la 035 (versión de credenciales); revocar un
+    /// token suelto antes de que caduque sigue sin poder hacerse.
     /// </summary>
     public TimeSpan Duracion { get; set; } = TimeSpan.FromDays(7);
 

@@ -27,6 +27,9 @@ public sealed class RepositorioDeUsuariosEnMemoria : IRepositorioDeUsuarios
     public Task<bool> ExisteConCorreoAsync(CorreoElectronico correo, CancellationToken cancelacion = default) =>
         Task.FromResult(_usuarios.Any(usuario => usuario.Correo.Equals(correo)));
 
+    public Task<int?> ObtenerVersionDeCredencialesAsync(Guid id, CancellationToken cancelacion = default) =>
+        Task.FromResult((int?)_usuarios.FirstOrDefault(usuario => usuario.Id == id)?.VersionDeCredenciales);
+
     public Task AnadirAsync(Usuario usuario, CancellationToken cancelacion = default)
     {
         _usuarios.Add(usuario);

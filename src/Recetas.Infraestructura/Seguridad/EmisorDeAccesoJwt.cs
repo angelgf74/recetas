@@ -35,7 +35,11 @@ public sealed class EmisorDeAccesoJwt(IOptions<OpcionesDeJwt> opciones, IReloj r
                 new Claim(JwtRegisteredClaimNames.Email, usuario.Correo.Valor),
                 // Identificador único del token: deja la puerta abierta a una
                 // lista de revocación sin tener que cambiar el formato.
-                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+                new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+                // Comparado contra la base de datos en cada petición (035): si no
+                // coincide, la sesión se ha cerrado aunque la firma siga siendo
+                // válida.
+                new Claim(ClaimsPropios.VersionDeCredenciales, usuario.VersionDeCredenciales.ToString())
             ]),
             SigningCredentials = new SigningCredentials(clave, SecurityAlgorithms.HmacSha256)
         };

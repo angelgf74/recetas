@@ -14,6 +14,12 @@ public sealed class RepositorioDeUsuariosEf(RecetasDbContext contexto) : IReposi
     public Task<Usuario?> BuscarPorIdAsync(Guid id, CancellationToken cancelacion = default) =>
         contexto.Usuarios.FirstOrDefaultAsync(usuario => usuario.Id == id, cancelacion);
 
+    public Task<int?> ObtenerVersionDeCredencialesAsync(Guid id, CancellationToken cancelacion = default) =>
+        contexto.Usuarios
+            .Where(usuario => usuario.Id == id)
+            .Select(usuario => (int?)usuario.VersionDeCredenciales)
+            .FirstOrDefaultAsync(cancelacion);
+
     public Task<bool> ExisteConCorreoAsync(
         CorreoElectronico correo,
         CancellationToken cancelacion = default) =>

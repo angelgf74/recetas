@@ -379,4 +379,25 @@ class ClienteDeApiTests {
             (resultado as Resultado.Fallo).mensaje
         )
     }
+
+    // ------------------------------------------------- Cerrar sesiones (035)
+
+    @Test
+    fun `cerrar todas las sesiones manda una peticion sin cuerpo a la ruta correcta`() = runTest {
+        var ruta = ""
+        var metodo = ""
+
+        val motor = MockEngine { peticion ->
+            ruta = peticion.url.encodedPath
+            metodo = peticion.method.value
+            respond("", HttpStatusCode.NoContent)
+        }
+
+        val api = ClienteDeApi("https://api.test/", SesionEnMemoria("t"), motor)
+        val resultado = api.cerrarTodasLasSesiones()
+
+        assertTrue(resultado is Resultado.Correcto)
+        assertTrue(ruta, ruta.endsWith("/yo/sesiones/cerrar"))
+        assertEquals("POST", metodo)
+    }
 }

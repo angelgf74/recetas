@@ -24,6 +24,7 @@ public static class InyeccionDeDependencias
         servicios.AddScoped<SolicitarRestablecerContrasena>();
         servicios.AddScoped<RestablecerContrasena>();
         servicios.AddScoped<CambiarContrasena>();
+        servicios.AddScoped<CerrarTodasLasSesiones>();
         servicios.AddScoped<IniciarSesion>();
         servicios.AddScoped<ResolverIngredientes>();
         servicios.AddScoped<ResolverEtiquetas>();

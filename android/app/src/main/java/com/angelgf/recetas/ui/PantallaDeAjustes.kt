@@ -131,6 +131,12 @@ fun PantallaDeAjustes(estado: EstadoDeLaApp, modelo: AppViewModel) {
             HorizontalDivider()
             Spacer(Modifier.height(16.dp))
 
+            CerrarTodasLasSesiones(modelo)
+
+            Spacer(Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(16.dp))
+
             EnviarSugerencia(estado, modelo)
 
             Spacer(Modifier.height(24.dp))
@@ -272,6 +278,31 @@ private fun CambiarContrasena(estado: EstadoDeLaApp, modelo: AppViewModel) {
         enabled = !estado.cargando && actual.isNotBlank() && nueva.length >= 12,
         modifier = Modifier.fillMaxWidth()
     ) { Text(if (estado.cargando) "Cambiando…" else "Cambiar contraseña") }
+}
+
+/**
+ * Cierra la sesión en todos los dispositivos, incluido este (035).
+ *
+ * Sin confirmación aparte, igual que "Cambiar mi contraseña": no borra nada,
+ * el peor caso es tener que volver a iniciar sesión.
+ */
+@Composable
+private fun CerrarTodasLasSesiones(modelo: AppViewModel) {
+    Text("Cerrar todas las sesiones", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(8.dp))
+    Text(
+        "Cierra la sesión en todos los dispositivos donde hayas iniciado sesión, " +
+            "incluido este. Útil si crees que alguien más tiene acceso a tu cuenta.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+    Spacer(Modifier.height(12.dp))
+
+    OutlinedButton(
+        onClick = { modelo.cerrarTodasLasSesiones() },
+        modifier = Modifier.fillMaxWidth()
+    ) { Text("Cerrar todas las sesiones") }
 }
 
 /** Se envía con el correo de la cuenta, que pone el servidor, no este formulario (032). */

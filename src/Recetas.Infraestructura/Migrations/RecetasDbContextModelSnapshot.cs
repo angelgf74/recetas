@@ -397,6 +397,12 @@ namespace Recetas.Infraestructura.Migrations
                         .HasColumnType("character varying(256)")
                         .HasColumnName("hash_de_contrasena");
 
+                    b.Property<int>("VersionDeCredenciales")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("version_de_credenciales");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Correo")

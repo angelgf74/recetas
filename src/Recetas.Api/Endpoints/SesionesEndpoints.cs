@@ -52,6 +52,14 @@ public static class SesionesEndpoints
             .RequireAuthorization()
             .RequireRateLimiting(LimitesDePeticiones.CambioDeContrasena)
             .WithTags("Sesiones");
+
+        // Sin límite de frecuencia propio (035): no hay contraseña que adivinar
+        // ni correo que mandar, y llamarlo varias veces seguidas no hace más
+        // daño que llamarlo una: el propio token usado para pedirlo deja de
+        // valer con la primera.
+        rutas.MapPost("/yo/sesiones/cerrar", CerrarTodasLasSesionesAsync)
+            .RequireAuthorization()
+            .WithTags("Sesiones");
     }
 
     /// <summary>
@@ -299,6 +307,25 @@ public static class SesionesEndpoints
                 new RespuestaDeError("La contraseña no es correcta."),
                 statusCode: StatusCodes.Status401Unauthorized)
         };
+    }
+
+    private static async Task<IResult> CerrarTodasLasSesionesAsync(
+        ClaimsPrincipal usuario,
+        CerrarTodasLasSesiones casoDeUso,
+        CancellationToken cancelacion)
+    {
+        if (!usuario.TryObtenerId(out var usuarioId))
+        {
+            return Results.Unauthorized();
+        }
+
+        // El resultado no se distingue en la respuesta: UsuarioInexistente no
+        // debería poder pasar aquí —hace falta un JWT válido para llegar, y eso
+        // ya exige que el usuario exista (035)—, y si pasara no hay nada más
+        // útil que decirle a quien pregunta que lo que ya dice un 204.
+        await casoDeUso.EjecutarAsync(usuarioId, cancelacion);
+
+        return Results.NoContent();
     }
 
     private static async Task<IResult> BorrarmeAsync(

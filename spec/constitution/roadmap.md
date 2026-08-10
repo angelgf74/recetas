@@ -77,6 +77,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
 34. **[034 · El registro de nginx guarda la IP real](../features/034-log-nginx-con-ip-real/spec.md)** — `deploy/nginx/recetas` define su propio `log_format` con la cabecera de Cloudflare en vez de `$remote_addr` (siempre el túnel), con reserva a este último si la cabecera faltara. Con nombre propio y limitado a este sitio: el `nginx.conf` compartido de la máquina, que sigue afectando a las demás aplicaciones del servidor, queda fuera de lo que este repositorio versiona y por tanto fuera de esta feature.
 
+35. **[035 · Cerrar sesiones al cambiar la contraseña](../features/035-cerrar-sesiones-al-cambiar-contrasena/spec.md)** — cambiar o restablecer la contraseña, darse de baja, o pulsar el botón manual "Cerrar todas las sesiones" (Mi cuenta / Ajustes) invalidan cualquier JWT anterior. Se prefirió una versión de credenciales comparada en cada petición (`JwtBearerEvents.OnTokenValidated`) a una lista de revocación por token: solo hace falta cerrar "todas las de esta cuenta", nunca una suelta. Vuelve a poner una consulta en el camino de cada petición autenticada —justo lo que la 002 evitó al elegir JWT sin estado—, decisión de arquitectura consciente y no un descuido. De paso cierra también el hueco de la baja (016): un usuario borrado ya no puede seguir usando su token, por la misma vía y a propósito. Tokens de refresco quedan fuera, aparte en el backlog.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._
@@ -150,7 +152,7 @@ buenas prácticas en abstracto._
   **Los enlaces profundos, comprobados el 9 de agosto de 2026 con la aplicación instalada desde la tienda.** `pm get-app-links` pasó de `1024` —verificación fallida, con la copia instalada por cable— a `verified`, y abrir una dirección del dominio lanza la aplicación en lugar del navegador.
 
   Eso confirma de paso la decisión delicada de aquel día: en `assetlinks.json` va la huella del certificado con el que **Play refirma** (`4A:7E:85:…`), no la de subida. Con la de subida seguiría fallando, y sin ningún error que lo explicara: el enlace simplemente abriría el navegador.
-- **Cerrar sesiones al cambiar la contraseña** — hoy un JWT emitido antes del cambio sigue valiendo hasta siete días. Exige comprobar algo en la base de datos en cada petición (marca de versión de credenciales o lista de revocación), justo lo que la 002 evitó. Valorarlo junto con los tokens de refresco.
+- **Tokens de refresco** — el JWT sigue durando 7 días sin renovación silenciosa. Se planteó junto con "cerrar sesiones al cambiar la contraseña" y se decidió aparte: la 035 resolvió la revocación (versión de credenciales) sin tocar la duración del token.
 - **Páginas que montan la receta con JavaScript, al importar.** El servidor no ejecuta JavaScript al traer una página (011/033): un navegador sin cabeza en el proceso de importación traería su propio riesgo, al ejecutar script de un origen no confiable.
 
 

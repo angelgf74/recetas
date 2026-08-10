@@ -8,6 +8,14 @@ public interface IRepositorioDeUsuarios
 
     Task<Usuario?> BuscarPorIdAsync(Guid id, CancellationToken cancelacion = default);
 
+    /// <summary>
+    /// La versión de credenciales de un usuario, sin traer el resto de la fila
+    /// (035). Se llama en cada petición autenticada de la API, así que trae
+    /// solo la columna que hace falta para decidir si el JWT sigue valiendo.
+    /// </summary>
+    /// <returns><c>null</c> si el usuario ya no existe.</returns>
+    Task<int?> ObtenerVersionDeCredencialesAsync(Guid id, CancellationToken cancelacion = default);
+
     Task<bool> ExisteConCorreoAsync(CorreoElectronico correo, CancellationToken cancelacion = default);
 
     Task AnadirAsync(Usuario usuario, CancellationToken cancelacion = default);

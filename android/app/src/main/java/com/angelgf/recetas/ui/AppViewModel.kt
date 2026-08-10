@@ -203,6 +203,28 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
         }
     }
 
+    /**
+     * Cierra todas las sesiones abiertas, incluida esta (035). Al tener éxito se
+     * limpia también la sesión local: el testigo que queda ya no vale en el
+     * servidor, igual que tras borrar la cuenta.
+     */
+    fun cerrarTodasLasSesiones() {
+        lanzar {
+            when (val resultado = api.cerrarTodasLasSesiones()) {
+                is Resultado.Correcto -> {
+                    api.cerrarSesion()
+                    cache.limpiar()
+                    _estado.value = EstadoDeLaApp(
+                        pantalla = Pantalla.Sesion,
+                        aviso = "Sesión cerrada en todos los dispositivos."
+                    )
+                }
+                is Resultado.Fallo -> _estado.update { it.copy(error = resultado.mensaje) }
+                Resultado.SesionCaducada -> volverAlInicioDeSesion(null)
+            }
+        }
+    }
+
     /** Se envía con el correo de la cuenta, que pone el servidor (032). */
     fun enviarSugerencia(texto: String, tipo: String? = null) {
         lanzar {

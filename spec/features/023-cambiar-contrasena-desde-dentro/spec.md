@@ -9,6 +9,10 @@ el correo. Vive en "Mi cuenta", junto a descargar los datos y borrar la cuenta.
 
 Al terminar, se envía un correo avisando de que la contraseña ha cambiado.
 
+Desde la 035, cambiarla también cierra cualquier sesión abierta en otro
+dispositivo: era una limitación conocida de esta feature, resuelta aparte
+por tratarse de una decisión de arquitectura.
+
 ## Por qué
 
 La 008 resolvió "he olvidado mi contraseña". Esto resuelve el otro caso, más
@@ -54,10 +58,6 @@ luego los datos, como en `BorrarCuenta`.
 
 ## Fuera de alcance
 
-- **Cerrar las sesiones abiertas al cambiar la contraseña.** Sigue siendo la
-  limitación conocida de la 008: un JWT emitido antes sigue valiendo hasta que
-  caduque. No se resuelve aquí por el mismo motivo que allí: cambia una
-  decisión de arquitectura (tokens sin estado, de la 002), no es un descuido.
 - **Exigir la contraseña de nuevo para acciones posteriores** ("reautenticación
   reciente"). El alcance de este producto no lo necesita.
 - **Historial de contraseñas** ni impedir reutilizar una anterior.
