@@ -12,6 +12,9 @@ public sealed class ConfiguracionDeIngrediente : IEntityTypeConfiguration<Ingred
 
         constructor.HasKey(ingrediente => ingrediente.Id);
 
+        constructor.Property(ingrediente => ingrediente.Id)
+            .HasColumnName("id");
+
         constructor.Property(ingrediente => ingrediente.Nombre)
             .HasConversion(
                 nombre => nombre.Valor,

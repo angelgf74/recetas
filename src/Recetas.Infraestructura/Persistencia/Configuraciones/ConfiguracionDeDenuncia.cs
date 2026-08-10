@@ -14,6 +14,9 @@ public sealed class ConfiguracionDeDenuncia : IEntityTypeConfiguration<Denuncia>
 
         constructor.HasKey(denuncia => denuncia.Id);
 
+        constructor.Property(denuncia => denuncia.Id)
+            .HasColumnName("id");
+
         constructor.Property(denuncia => denuncia.RecetaId)
             .HasColumnName("receta_id")
             .IsRequired();

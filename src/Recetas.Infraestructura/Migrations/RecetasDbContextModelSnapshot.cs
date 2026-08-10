@@ -48,7 +48,8 @@ namespace Recetas.Infraestructura.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<string>("Comentario")
                         .HasMaxLength(1000)
@@ -88,7 +89,8 @@ namespace Recetas.Infraestructura.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -134,7 +136,8 @@ namespace Recetas.Infraestructura.Migrations
             modelBuilder.Entity("Recetas.Dominio.Recetas.Foto", b =>
                 {
                     b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<DateTimeOffset>("FechaDeSubida")
                         .HasColumnType("timestamp with time zone")
@@ -166,7 +169,8 @@ namespace Recetas.Infraestructura.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -224,7 +228,8 @@ namespace Recetas.Infraestructura.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<Guid>("AutorId")
                         .HasColumnType("uuid")
@@ -293,7 +298,8 @@ namespace Recetas.Infraestructura.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<string>("Correo")
                         .IsRequired()
@@ -335,7 +341,8 @@ namespace Recetas.Infraestructura.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<DateTimeOffset>("FechaDeCaducidad")
                         .HasColumnType("timestamp with time zone")
@@ -375,7 +382,8 @@ namespace Recetas.Infraestructura.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
 
                     b.Property<string>("Correo")
                         .IsRequired()

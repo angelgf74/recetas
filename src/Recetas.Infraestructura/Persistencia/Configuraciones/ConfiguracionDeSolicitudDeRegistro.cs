@@ -13,6 +13,9 @@ public sealed class ConfiguracionDeSolicitudDeRegistro : IEntityTypeConfiguratio
 
         constructor.HasKey(solicitud => solicitud.Id);
 
+        constructor.Property(solicitud => solicitud.Id)
+            .HasColumnName("id");
+
         constructor.Property(solicitud => solicitud.Correo)
             .HasConversion(
                 correo => correo.Valor,

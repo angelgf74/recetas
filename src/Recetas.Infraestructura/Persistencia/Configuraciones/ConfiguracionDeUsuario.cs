@@ -12,6 +12,9 @@ public sealed class ConfiguracionDeUsuario : IEntityTypeConfiguration<Usuario>
 
         constructor.HasKey(usuario => usuario.Id);
 
+        constructor.Property(usuario => usuario.Id)
+            .HasColumnName("id");
+
         // El objeto valor se guarda como su texto: la columna es un correo normal,
         // legible con cualquier cliente de base de datos.
         constructor.Property(usuario => usuario.Correo)

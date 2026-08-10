@@ -12,6 +12,9 @@ public sealed class ConfiguracionDeFoto : IEntityTypeConfiguration<Foto>
 
         constructor.HasKey(foto => foto.Id);
 
+        constructor.Property(foto => foto.Id)
+            .HasColumnName("id");
+
         // El identificador lo genera el dominio, NO la base de datos.
         //
         // Sin esto, EF trata la clave `Guid` como generada al insertar y, al

@@ -12,6 +12,9 @@ public sealed class ConfiguracionDeEtiqueta : IEntityTypeConfiguration<Etiqueta>
 
         constructor.HasKey(etiqueta => etiqueta.Id);
 
+        constructor.Property(etiqueta => etiqueta.Id)
+            .HasColumnName("id");
+
         constructor.Property(etiqueta => etiqueta.Nombre)
             .HasConversion(
                 nombre => nombre.Valor,

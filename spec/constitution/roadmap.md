@@ -79,6 +79,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
 35. **[035 · Cerrar sesiones al cambiar la contraseña](../features/035-cerrar-sesiones-al-cambiar-contrasena/spec.md)** — cambiar o restablecer la contraseña, darse de baja, o pulsar el botón manual "Cerrar todas las sesiones" (Mi cuenta / Ajustes) invalidan cualquier JWT anterior. Se prefirió una versión de credenciales comparada en cada petición (`JwtBearerEvents.OnTokenValidated`) a una lista de revocación por token: solo hace falta cerrar "todas las de esta cuenta", nunca una suelta. Vuelve a poner una consulta en el camino de cada petición autenticada —justo lo que la 002 evitó al elegir JWT sin estado—, decisión de arquitectura consciente y no un descuido. De paso cierra también el hueco de la baja (016): un usuario borrado ya no puede seguir usando su token, por la misma vía y a propósito. Tokens de refresco quedan fuera, aparte en el backlog.
 
+36. **[036 · La columna de clave primaria pasa a snake_case](../features/036-columna-id-en-snake-case/spec.md)** — las ocho tablas con clave simple tenían su columna de clave como `"Id"`, entrecomillada por la mayúscula, mientras el resto de columnas ya estaba en snake_case: cada configuración de EF llamaba `HasColumnName` en todas sus propiedades salvo, sistemáticamente, en la que declaraba `HasKey`. Sin efecto observable fuera de la base de datos —EF entrecomilla siempre—, pero rompía cualquier consulta escrita a mano sin comillas. Una migración de `RenameColumn`, revisada con `dotnet ef migrations script` antes de aplicarla. De paso, la convención snake_case queda explícita en `tech-stack.md` por primera vez: antes solo se podía leer en el código.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._
@@ -155,13 +157,6 @@ buenas prácticas en abstracto._
 - **Tokens de refresco** — el JWT sigue durando 7 días sin renovación silenciosa. Se planteó junto con "cerrar sesiones al cambiar la contraseña" y se decidió aparte: la 035 resolvió la revocación (versión de credenciales) sin tocar la duración del token.
 - **Páginas que montan la receta con JavaScript, al importar.** El servidor no ejecuta JavaScript al traer una página (011/033): un navegador sin cabeza en el proceso de importación traería su propio riesgo, al ejecutar script de un origen no confiable.
 
-
-- **La clave primaria se llama `"Id"` y el resto de columnas van en snake_case.**
-  La configuración de EF renombró todo menos la clave, así que PostgreSQL la
-  creó entrecomillada y es sensible a mayúsculas: cualquier consulta escrita a
-  mano falla con `column "id" does not exist`, que no explica por qué. A EF le da
-  igual —siempre entrecomilla—, pero muerde a quien entra por `psql`. Arreglarlo
-  es una migración de renombrado, y **no se hace justo antes de publicar**.
 
 - **Actualizar ImageSharp a la 4.0, cuando llegue la licencia comunitaria.** Solicitada el 8 de agosto de 2026; hay clave de prueba hasta el **6 de noviembre**. **No migrar antes de tener la definitiva**: la 4.0 no compila sin clave, así que hacerlo con la de prueba pone fecha de caducidad al build. Sin urgencia, además: la 3.1 sigue recibiendo parches de seguridad. Cuando toque, la clave va fuera del control de versiones —el repositorio es público— y hay que revisar los cambios de API.
 

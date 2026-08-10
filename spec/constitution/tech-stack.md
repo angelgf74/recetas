@@ -172,6 +172,7 @@ Reglas que debe cumplir la implementación:
 - **No filtrar existencia:** pedir una receta privada ajena responde igual que pedir una inexistente (`404`), no `403`. Un `403` confirmaría que esa receta existe.
 - **Autorización siempre en servidor:** que la web oculte un botón no es una medida de seguridad. Cada endpoint comprueba autoría por su cuenta.
 - **Migraciones:** todo cambio de esquema pasa por una migración de EF con nombre descriptivo. Nada de tocar la base a mano.
+- **Nombres de columna: snake_case, sin excepción para la clave primaria.** Cada `IEntityTypeConfiguration<T>` fija el nombre con `HasColumnName("...")`, incluida la propiedad `Id` (`.Property(x => x.Id).HasColumnName("id")`, aparte del `HasKey`). PostgreSQL pliega a minúsculas los identificadores sin comillas: una columna que se quede como `Id` —EF Core la entrecomilla siempre, así que a EF le da igual— revienta cualquier consulta escrita a mano sin comillas con `column "id" does not exist`, un error que no explica que el problema es la mayúscula. Corregido para las tablas existentes en la 036, tras dejarlo así por omisión en las ocho primeras.
 
 ## Estilo visual
 

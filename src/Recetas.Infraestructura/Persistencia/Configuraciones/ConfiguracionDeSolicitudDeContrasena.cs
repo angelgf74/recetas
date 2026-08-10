@@ -12,6 +12,9 @@ public sealed class ConfiguracionDeSolicitudDeContrasena : IEntityTypeConfigurat
 
         constructor.HasKey(solicitud => solicitud.Id);
 
+        constructor.Property(solicitud => solicitud.Id)
+            .HasColumnName("id");
+
         constructor.Property(solicitud => solicitud.UsuarioId)
             .HasColumnName("usuario_id")
             .IsRequired();

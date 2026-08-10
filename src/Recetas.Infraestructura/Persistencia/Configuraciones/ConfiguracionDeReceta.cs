@@ -12,6 +12,9 @@ public sealed class ConfiguracionDeReceta : IEntityTypeConfiguration<Receta>
 
         constructor.HasKey(receta => receta.Id);
 
+        constructor.Property(receta => receta.Id)
+            .HasColumnName("id");
+
         constructor.Property(receta => receta.AutorId)
             .HasColumnName("autor_id")
             .IsRequired();
