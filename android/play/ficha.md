@@ -121,16 +121,17 @@ recetas.angelgf.com.es
 ## Novedades de la versión (máx. 500)
 
 ```
-Primera versión pública.
+Favoritos privados, visor de fotos y foto de portada. Etiquetas libres y
+conversión de unidades al escalar. Recetario disponible sin conexión.
 
-Crea y edita recetas, añade fotos, compártelas y búscalas por nombre o por
-ingredientes. Ajusta las cantidades a los comensales que seas, e importa una
-receta pegando la dirección de una página web.
+Búsqueda ampliada: paginación, orden por lo que ya tienes en casa y filtro
+por tiempo de preparación. Exporta tus recetas y favoritos.
 
-Puedes borrar tu cuenta desde Ajustes cuando quieras.
+Cambia tu contraseña o cierra todas tus sesiones desde Ajustes. Envía
+sugerencias. Importar desde una web ahora trae también la foto.
 ```
 
-(279)
+(~415)
 
 ---
 
