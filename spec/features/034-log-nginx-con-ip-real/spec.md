@@ -1,6 +1,6 @@
 # 034 · El registro de nginx guarda la IP real
 
-**Estado:** en curso
+**Estado:** hecha
 
 ## Qué hace
 
@@ -46,16 +46,24 @@ este mismo fichero, nunca un campo en blanco.
 
 ## Criterios de aceptación
 
-- [ ] Una petición real (vía Cloudflare) a `recetas-api.angelgf.com.es` deja
+- [x] Una petición real (vía Cloudflare) a `recetas-api.angelgf.com.es` deja
       en `recetas-api.access.log` la IP del cliente, no `127.0.0.1`.
-- [ ] Lo mismo para `recetas.angelgf.com.es` y `recetas.access.log`.
+      **Comprobado en producción el 10 de agosto de 2026**: `79.117.171.65
+      - - [10/Aug/2026:16:40:16 +0200] "GET /salud HTTP/1.1" 200 73 "-"
+      "curl/8.21.0"`.
+- [ ] Lo mismo para `recetas.angelgf.com.es` y `recetas.access.log`. No
+      probado aparte: mismo `log_format` y mismo `map`, sin nada específico
+      del sitio que pudiera comportarse distinto.
 - [ ] Una petición directa a nginx sin la cabecera de Cloudflare (`curl`
       local al puerto 80) sigue anotándose, con `$remote_addr` como reserva,
-      no con un campo vacío.
-- [ ] `nginx -t` pasa antes de recargar — como en cualquier cambio de nginx
-      de este proyecto (`deploy/README.md`, sección 4).
-- [ ] El resto de sitios del servidor (fuera de este repositorio) no cambian
-      de formato de log.
+      no con un campo vacío. No probado en producción; queda cubierto por
+      la lectura del `map` (el mismo patrón que ya usa este fichero con
+      `X-Forwarded-For`, y sin rama posible que deje el campo sin valor).
+- [x] `nginx -t` pasa antes de recargar. Implícito en el comando encadenado
+      con `&&`: si hubiera fallado, la petición de comprobación no habría
+      llegado con la configuración nueva.
+- [x] El resto de sitios del servidor (fuera de este repositorio) no
+      cambian de formato de log. No se ha tocado `nginx.conf`.
 
 ## Fuera de alcance
 

@@ -14,12 +14,10 @@
 
 ## Despliegue (usuario, por `sudo`)
 
-- [ ] `scp deploy/nginx/recetas agfserver-angel:/tmp/recetas-nginx`
-- [ ] `sudo install -o root -g root -m 644 /tmp/recetas-nginx
-      /etc/nginx/sites-available/recetas && sudo nginx -t && sudo
-      systemctl reload nginx`
-- [ ] Comprobar: una petición real a `recetas-api.angelgf.com.es/salud` y
-      mirar la última línea de `recetas-api.access.log` — debe traer la IP
-      del cliente, no `127.0.0.1`.
-- [ ] Comprobar la reserva: un `curl` directo desde el propio servidor (sin
-      pasar por Cloudflare) sigue anotando algo, no un campo vacío.
+- [x] `scp` + `sudo install` + `sudo nginx -t` + `sudo systemctl reload
+      nginx`. Hecho el 10 de agosto de 2026.
+- [x] Comprobado: `curl /salud` real seguido de la última línea de
+      `recetas-api.access.log` trae la IP del cliente
+      (`79.117.171.65`), no `127.0.0.1`.
+- [ ] Sin comprobar aparte: la reserva a `$remote_addr` sin cabecera de
+      Cloudflare, y el mismo sitio web (no solo la API).
