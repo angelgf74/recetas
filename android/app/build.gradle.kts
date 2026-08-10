@@ -154,6 +154,10 @@ dependencies {
     implementation(libs.play.services.ads)
     implementation(libs.user.messaging.platform)
 
+    // Solo para forzar la versión: ver el comentario de "fragment" en el
+    // catálogo. Ningún código propio usa Fragment.
+    implementation(libs.androidx.fragment)
+
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)
     implementation(libs.ktor.client.content.negotiation)

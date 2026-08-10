@@ -17,6 +17,12 @@ junit = "4.13.2"
 playServicesAds = "25.4.0"
 userMessagingPlatform = "4.0.0"
 
+# play-services-basement (dependencia transitiva de playServicesAds) pide la
+# 1.1.0, que Play Console marca obsoleta en el SDK Index. No la usa ningún
+# código propio: se fija aquí solo para que Gradle resuelva una versión más
+# reciente en toda la app en vez de la que pide esa dependencia transitiva.
+fragment = "1.8.9"
+
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
@@ -34,6 +40,7 @@ androidx-material3 = { group = "androidx.compose.material3", name = "material3" 
 # está obsoleto y no merecía la dependencia. Ver SesionLocal.kt.
 
 play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
+androidx-fragment = { group = "androidx.fragment", name = "fragment", version.ref = "fragment" }
 
 # Plataforma de mensajes de usuario: la CMP de Google. Sin ella no se pueden
 # servir anuncios personalizados en el Espacio Económico Europeo.
