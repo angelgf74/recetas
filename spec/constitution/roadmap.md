@@ -75,6 +75,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
 33. **[033 · Más formatos al importar](../features/033-mas-formatos-al-importar/spec.md)** — importar desde URL (011) reconoce, además de JSON-LD, microdatos y RDFa. Un DOM real (AngleSharp) en vez de expresiones regulares, porque el dato vive repartido en atributos de un árbol anidado y hay que saber qué `itemprop`/`property` pertenece a qué `itemscope`/`typeof` para que la información nutricional de una receta no se cuele como si fuera el nombre. JSON-LD sigue ganando si una página lleva más de un formato a la vez. Queda fuera —y sigue en el backlog— reconocer páginas que montan la receta con JavaScript.
 
+34. **[034 · El registro de nginx guarda la IP real](../features/034-log-nginx-con-ip-real/spec.md)** — `deploy/nginx/recetas` define su propio `log_format` con la cabecera de Cloudflare en vez de `$remote_addr` (siempre el túnel), con reserva a este último si la cabecera faltara. Con nombre propio y limitado a este sitio: el `nginx.conf` compartido de la máquina, que sigue afectando a las demás aplicaciones del servidor, queda fuera de lo que este repositorio versiona y por tanto fuera de esta feature.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._
@@ -140,13 +142,6 @@ buenas prácticas en abstracto._
   Eso lo demuestra: sin las cabeceras de reenvío, todo el tráfico externo llegaría
   a Kestrel como `127.0.0.1` —cloudflared y nginx están ambos en local—, o sea el
   mismo cubo que la petición local, y habría salido limitada.
-
-- **El registro de nginx no guarda la IP real.** Anota `127.0.0.1` en todas las
-  peticiones, porque usa el formato `combined` por defecto y `$remote_addr` es el
-  túnel. El limitador sí ve la IP verdadera —va por `X-Forwarded-For`—, pero **si
-  algún día hay abuso, el registro no dice de dónde viene**. Se arregla con un
-  `log_format` que incluya `$http_cf_connecting_ip`. Afecta a todas las
-  aplicaciones del servidor, no solo a esta.
 
 ### Producto y mantenimiento
 

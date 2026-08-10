@@ -324,11 +324,12 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST http://127.0.0.1:54009/sesiones
 `429` significaría que el tráfico externo se está identificando como local, es
 decir, que las cabeceras no llegan.
 
-> **El registro de nginx no guarda la IP real.** Usa el formato `combined`, cuyo
-> `$remote_addr` es el túnel, así que **todo aparece como `127.0.0.1`**. El
-> limitador sí distingue, pero si algún día hay abuso el registro no dirá de
-> dónde viene. Se arregla con un `log_format` que incluya
-> `$http_cf_connecting_ip`, y afecta a todas las aplicaciones del servidor.
+> **El registro de nginx guarda la IP real (034).** `deploy/nginx/recetas`
+> define su propio `log_format` (`recetas_combined`), con
+> `$http_cf_connecting_ip` en vez de `$remote_addr` y reserva a este último
+> si la cabecera faltara. Con nombre propio y solo en los `access_log` de
+> este sitio: el `nginx.conf` compartido de la máquina, que sigue afectando
+> a las demás aplicaciones del servidor, no se toca desde este repositorio.
 
 ## Vigilancia
 

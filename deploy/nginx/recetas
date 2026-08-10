@@ -44,6 +44,29 @@ map $host $recetas_csp {
 }
 
 # ---------------------------------------------------------------------------
+# Registro con la IP real (034)
+# ---------------------------------------------------------------------------
+#
+# Cloudflare → cloudflared → nginx son saltos locales, así que $remote_addr
+# —lo que usa el formato "combined" por defecto— es siempre el túnel: todo
+# quedaría anotado como 127.0.0.1. Se sustituye por la cabecera que pone
+# Cloudflare, con reserva a $remote_addr si faltara (una petición directa al
+# servidor sin pasar por Cloudflare, nunca desde fuera): igual que ya hace
+# este fichero con X-Forwarded-For, nunca un campo vacío en el log.
+#
+# Nombre propio (recetas_) para no chocar con un log_format del mismo nombre
+# en otro sitio del servidor: nginx no admite dos definiciones distintas del
+# mismo nombre en el mismo contexto http.
+map $http_cf_connecting_ip $recetas_ip_real {
+    default $http_cf_connecting_ip;
+    ''      $remote_addr;
+}
+
+log_format recetas_combined '$recetas_ip_real - $remote_user [$time_local] '
+                             '"$request" $status $body_bytes_sent '
+                             '"$http_referer" "$http_user_agent"';
+
+# ---------------------------------------------------------------------------
 # API
 # ---------------------------------------------------------------------------
 
@@ -51,7 +74,7 @@ server {
     listen 80;
     server_name recetas-api.angelgf.com.es;
 
-    access_log /var/log/nginx/recetas-api.access.log;
+    access_log /var/log/nginx/recetas-api.access.log recetas_combined;
     error_log  /var/log/nginx/recetas-api.error.log;
 
     # Las recetas llevan fotos (feature 004). 1m se quedaría corto para una
@@ -108,7 +131,7 @@ server {
     root /apps/recetas/current/web;
     index index.html;
 
-    access_log /var/log/nginx/recetas.access.log;
+    access_log /var/log/nginx/recetas.access.log recetas_combined;
     error_log  /var/log/nginx/recetas.error.log;
 
     # Las cabeceras de seguridad van dentro de los `location` que sirven el
