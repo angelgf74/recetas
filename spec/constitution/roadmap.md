@@ -167,4 +167,15 @@ buenas prácticas en abstracto._
   Dos objeciones antes de hacerla: premiar por **cantidad** empuja a publicar por publicar, que es justo el contenido que la 015 obliga a moderar; y si alguien despublica una receta y baja de diez, **le vuelven los anuncios**, que se lee como castigo y no hay forma de explicarlo bien en la interfaz.
 
 - **Exención de publicidad manual (`SinPublicidad` en `usuarios`)** — marcar cuentas concretas que no ven anuncios. **Choca con `tech-stack.md`**, que dice que la API no se entera de que hay publicidad: no hay forma elegante de esquivarlo, porque es un campo sobre publicidad en el contrato, y ponerle un nombre neutro solo escondería la excepción. Hacerla es **cambiar la constitución**, no añadir una feature. Antes conviene concretar para quién es: si son unas pocas cuentas conocidas, puede que no haga falta el campo.
+
+### Ideas nuevas, sin decisión tomada
+
+_Propuestas del 10 de agosto de 2026, ninguna con spec todavía. Se ajustan a `mission.md`: ninguna es red social, planificador ni catálogo editorial._
+
+- **Notas privadas por receta** — un campo de texto libre que solo ve el autor ("la próxima vez, menos sal"). Mismo hueco que los favoritos (021): privado, no puntúa, no compara una receta con otra. Distinto de una valoración, que `mission.md` descarta explícitamente.
+- **Buscar por lo que tienes** — variante de la búsqueda por ingrediente (006): marcar varios a la vez y ordenar por cuántos faltan, no solo por cuáles coinciden. Lleva al extremo el principio "encontrar antes que acumular"; no guarda ningún dato nuevo.
+- **Vista imprimible de una receta** — hoja de estilo de impresión aparte (sin navegación, sin fotos a tamaño completo, ingredientes y pasos legibles en papel). Coste bajo, sin decisión de producto pendiente.
+- **Tiempo de preparación como campo buscable** — nuevo campo opcional en `Receta`, del mismo tipo que `Raciones` (010): opcional, y filtrable en la búsqueda (006). No es planificar menús, solo otro criterio para encontrar la receta correcta.
+- **Recordar el último filtro de búsqueda** — pulido de interfaz, sin dato nuevo en el servidor: vive en `localStorage`/preferencias locales, igual que la sesión.
+
 > Cada feature nueva se crea como `features/NNN-nombre-feature/` con `spec.md`, `plan.md` y `tasks.md` antes de tocar código.
