@@ -83,6 +83,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
 37. **[037 · Vista imprimible de una receta](../features/037-vista-imprimible/spec.md)** — un botón en la ficha abre el diálogo de impresión del navegador. Ni plantilla nueva ni PDF generado en el servidor: un bloque `@media print` sobre la misma `FichaDeReceta.razor` decide qué de esa misma página vale la pena en papel —fuera navegación, fotos, favoritos, acciones de autor, moderación y denuncia—. Disponible para cualquiera que pueda ver la receta, no solo su autor: es una forma de consultar, no de administrar. Solo web; Android queda fuera, sin una vía de impresión nativa que nadie haya pedido.
 
+38. **[038 · Buscar por lo que tienes](../features/038-buscar-por-lo-que-tienes/spec.md)** — un campo nuevo, "Lo que tienes", ordena los resultados por cuántos ingredientes de la receta no están en esa lista, primero los que menos faltan. No filtra —una receta a la que le falta todo sigue apareciendo, la última—, así que se combina sin conflicto con el filtro Y de "Ingredientes" (006), que sigue exigiendo que estén todos. El recuento se calcula como subconsulta agregada dentro de la misma consulta EF, validado directamente contra PostgreSQL real antes de dar la traducción por buena, para no romper el principio ya fijado en 006/029 de filtrar y ordenar en la consulta, nunca cargando de más para descartar en memoria. Cierra de paso el "ordenar por relevancia" que la 006 dejó fuera de alcance por falta de un caso de uso real.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._
@@ -175,7 +177,6 @@ buenas prácticas en abstracto._
 _Propuestas del 10 de agosto de 2026, ninguna con spec todavía. Se ajustan a `mission.md`: ninguna es red social, planificador ni catálogo editorial._
 
 - **Notas privadas por receta** — un campo de texto libre que solo ve el autor ("la próxima vez, menos sal"). Mismo hueco que los favoritos (021): privado, no puntúa, no compara una receta con otra. Distinto de una valoración, que `mission.md` descarta explícitamente.
-- **Buscar por lo que tienes** — variante de la búsqueda por ingrediente (006): marcar varios a la vez y ordenar por cuántos faltan, no solo por cuáles coinciden. Lleva al extremo el principio "encontrar antes que acumular"; no guarda ningún dato nuevo.
 - **Tiempo de preparación como campo buscable** — nuevo campo opcional en `Receta`, del mismo tipo que `Raciones` (010): opcional, y filtrable en la búsqueda (006). No es planificar menús, solo otro criterio para encontrar la receta correcta.
 - **Recordar el último filtro de búsqueda** — pulido de interfaz, sin dato nuevo en el servidor: vive en `localStorage`/preferencias locales, igual que la sesión.
 

@@ -178,7 +178,19 @@ public sealed record ResumenDeReceta(
     /// Va el identificador y no la lista entera de fotos: el listado pinta una
     /// sola, y devolver todas obligaría a leerlas para no usarlas.
     /// </remarks>
-    Guid? FotoDePortadaId);
+    Guid? FotoDePortadaId,
+    /// <summary>
+    /// Cuántos ingredientes de la receta no están en "Lo que tienes" (038).
+    /// <c>null</c> cuando esa búsqueda no se ha usado —el recetario y los
+    /// favoritos nunca lo rellenan—, nunca cuando la respuesta es 0: "no falta
+    /// nada" es un resultado válido y distinto de "no se ha preguntado".
+    /// </summary>
+    int? IngredientesQueFaltan = null,
+    /// <summary>
+    /// Ingredientes totales de la receta, para el "N de M" de la interfaz. Mismo
+    /// <c>null</c> que <see cref="IngredientesQueFaltan"/> cuando no aplica.
+    /// </summary>
+    int? IngredientesTotales = null);
 
 /// <param name="Resultados">Recetas encontradas, ya acotadas al tope.</param>
 /// <param name="HayMas">

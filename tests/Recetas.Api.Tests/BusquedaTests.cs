@@ -271,6 +271,131 @@ public class BusquedaTests(ApiConPostgresFixture api) : IClassFixture<ApiConPost
         Assert.DoesNotContain(segundaPagina.Resultados, receta => receta.Nombre == primeroDeTodos);
     }
 
+    // ---------------------------------------------------- Lo que tienes (038)
+
+    [Fact]
+    public async Task Tengo_OrdenaPorMenosFaltantesPrimero()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+        var prefijo = Guid.NewGuid().ToString("N");
+
+        // Le falta uno (huevo).
+        var conUno = await CrearAsync(cliente, $"{prefijo} con uno", "PlatoPrincipal",
+            ("Patata", "Gramo"), ("Huevo", "Unidad"));
+
+        // No le falta nada: los dos ingredientes están en "tengo".
+        var conNinguno = await CrearAsync(cliente, $"{prefijo} con ninguno", "PlatoPrincipal",
+            ("Patata", "Gramo"), ("Sal", "Pizca"));
+
+        // Le faltan los dos.
+        var conDos = await CrearAsync(cliente, $"{prefijo} con dos", "PlatoPrincipal",
+            ("Harina", "Gramo"), ("Levadura", "Gramo"));
+
+        var resultado = await BuscarAsync(cliente, $"nombre={prefijo}&tengo=patata&tengo=sal");
+        var nombres = resultado.Resultados.Select(r => r.Nombre).ToList();
+
+        Assert.Equal(3, nombres.Count);
+        Assert.Equal(
+            [$"{prefijo} con ninguno", $"{prefijo} con uno", $"{prefijo} con dos"],
+            nombres);
+
+        // Una receta a la que le falta todo sigue apareciendo (no es un filtro).
+        Assert.Contains(conDos, resultado.Resultados.Select(r => r.Id));
+        Assert.Contains(conUno, resultado.Resultados.Select(r => r.Id));
+        Assert.Contains(conNinguno, resultado.Resultados.Select(r => r.Id));
+    }
+
+    [Fact]
+    public async Task Tengo_DiceCuantosFaltanYElTotal()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+        var nombreUnico = $"Con recuento {Guid.NewGuid():N}";
+
+        await CrearAsync(cliente, nombreUnico, "PlatoPrincipal",
+            ("Patata", "Gramo"), ("Huevo", "Unidad"), ("Sal", "Pizca"));
+
+        var resultado = await BuscarAsync(cliente, $"nombre={Uri.EscapeDataString(nombreUnico)}&tengo=patata");
+        var encontrada = Assert.Single(resultado.Resultados);
+
+        Assert.Equal(2, encontrada.IngredientesQueFaltan);
+        Assert.Equal(3, encontrada.IngredientesTotales);
+    }
+
+    [Fact]
+    public async Task Tengo_PorSubcadena_TomateEncuentraTomates()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+        var nombreUnico = $"Con plural {Guid.NewGuid():N}";
+
+        await CrearAsync(cliente, nombreUnico, "PlatoPrincipal", ("Tomates", "Unidad"));
+
+        var resultado = await BuscarAsync(cliente, $"nombre={Uri.EscapeDataString(nombreUnico)}&tengo=tomate");
+        var encontrada = Assert.Single(resultado.Resultados);
+
+        Assert.Equal(0, encontrada.IngredientesQueFaltan);
+    }
+
+    [Fact]
+    public async Task SinTengo_LosDosCamposNuevosVienenNulos()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+        var nombreUnico = $"Sin tengo {Guid.NewGuid():N}";
+
+        await CrearAsync(cliente, nombreUnico, "PlatoPrincipal", ("Patata", "Gramo"));
+
+        var resultado = await BuscarAsync(cliente, $"nombre={Uri.EscapeDataString(nombreUnico)}");
+        var encontrada = Assert.Single(resultado.Resultados);
+
+        Assert.Null(encontrada.IngredientesQueFaltan);
+        Assert.Null(encontrada.IngredientesTotales);
+    }
+
+    [Fact]
+    public async Task Tengo_SeCombinaConElFiltroYDeIngredientes()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+        var prefijo = Guid.NewGuid().ToString("N");
+
+        // Lleva col (exigido) y le falta más que la otra que también la lleva.
+        var pocoHecha = await CrearAsync(cliente, $"{prefijo} poco hecha", "PlatoPrincipal",
+            ("Col", "Gramo"), ("Nata", "Mililitro"), ("Beicon", "Gramo"));
+
+        var casiHecha = await CrearAsync(cliente, $"{prefijo} casi hecha", "PlatoPrincipal",
+            ("Col", "Gramo"), ("Nata", "Mililitro"));
+
+        // Lleva menos ingredientes sin marcar pero no lleva col: el filtro Y la
+        // saca antes de que el orden por faltantes pueda colocarla la primera.
+        await CrearAsync(cliente, $"{prefijo} sin col", "PlatoPrincipal", ("Nata", "Mililitro"));
+
+        var resultado = await BuscarAsync(
+            cliente, $"nombre={prefijo}&ingrediente=col&tengo=col&tengo=nata");
+        var nombres = resultado.Resultados.Select(r => r.Nombre).ToList();
+
+        Assert.Equal([$"{prefijo} casi hecha", $"{prefijo} poco hecha"], nombres);
+        Assert.DoesNotContain($"{prefijo} sin col", nombres);
+    }
+
+    [Fact]
+    public async Task Tengo_Paginacion_NoRepiteNiSalta()
+    {
+        var cliente = await ClienteAutenticadoAsync();
+        var prefijo = Guid.NewGuid().ToString("N");
+
+        for (var i = 0; i < 3; i++)
+        {
+            await CrearAsync(cliente, $"{prefijo} {i}", "PlatoPrincipal", ("Patata", "Gramo"));
+        }
+
+        var primeraPagina = await BuscarAsync(cliente, $"nombre={prefijo}&tengo=patata&desde=0");
+        var segundaPagina = await BuscarAsync(cliente, $"nombre={prefijo}&tengo=patata&desde=1");
+
+        Assert.Equal(3, primeraPagina.Resultados.Count);
+        Assert.Equal(2, segundaPagina.Resultados.Count);
+
+        var primeroDeTodos = primeraPagina.Resultados.First().Id;
+        Assert.DoesNotContain(segundaPagina.Resultados, r => r.Id == primeroDeTodos);
+    }
+
     [Fact]
     public async Task DesdeNegativo_Responde400()
     {

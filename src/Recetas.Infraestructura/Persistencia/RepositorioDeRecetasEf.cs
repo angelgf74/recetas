@@ -65,7 +65,7 @@ public sealed class RepositorioDeRecetasEf(RecetasDbContext contexto) : IReposit
                select receta)
             .ToListAsync(cancelacion);
 
-    public async Task<IReadOnlyCollection<Receta>> BuscarAsync(
+    public async Task<IReadOnlyCollection<ResultadoDeBusqueda>> BuscarAsync(
         Guid usuarioId,
         CriteriosDeBusqueda criterios,
         int maximo,
@@ -115,16 +115,56 @@ public sealed class RepositorioDeRecetasEf(RecetasDbContext contexto) : IReposit
                 .Any(vinculo => vinculo.Etiqueta!.NombreParaBusqueda.Contains(buscada)));
         }
 
-        return await consulta
+        // "Lo que tienes" (038) no filtra: cambia el orden. Con él, primero las
+        // recetas a las que menos les falta; sin él, por fecha de modificación
+        // como siempre. El recuento se calcula como parte de la propia consulta
+        // —no cargando todo y ordenando en memoria—, para que el Skip/Take de
+        // abajo lo aplique la base de datos, igual que con cualquier otro orden.
+        consulta = criterios.Tengo.Count > 0
+            ? consulta
+                .OrderBy(receta => receta.Ingredientes.Count(linea =>
+                    !criterios.Tengo.Any(tenido => linea.Ingrediente!.NombreParaBusqueda.Contains(tenido))))
+                .ThenByDescending(receta => receta.FechaDeModificacion)
+            : consulta.OrderByDescending(receta => receta.FechaDeModificacion);
+
+        if (criterios.Tengo.Count > 0)
+        {
+            // Solo aquí hacen falta los ingredientes cargados, y solo recaen
+            // sobre la página ya acotada por Skip/Take —como mucho maximo + 1
+            // filas—, no sobre el conjunto completo de candidatas.
+            consulta = consulta
+                .Include(receta => receta.Ingredientes)
+                .ThenInclude(linea => linea.Ingrediente);
+        }
+
+        var encontradas = await consulta
             // Igual que en el recetario: hacen falta para la portada del resultado.
             // Va al final para no estorbar a los filtros de arriba.
             .Include(receta => receta.Fotos)
-            .OrderByDescending(receta => receta.FechaDeModificacion)
             // Salta las páginas ya vistas (029) y pide uno más que el tope de esta
             // página: si vuelve, es que hay recorte.
             .Skip(desde)
             .Take(maximo + 1)
             .ToListAsync(cancelacion);
+
+        if (criterios.Tengo.Count == 0)
+        {
+            return encontradas
+                .Select(receta => new ResultadoDeBusqueda(receta, null, null))
+                .ToList();
+        }
+
+        // Con los ingredientes ya cargados por el Include de arriba, el recuento
+        // final es en memoria, pero solo sobre esta página pequeña.
+        return encontradas
+            .Select(receta =>
+            {
+                var faltan = receta.Ingredientes.Count(linea =>
+                    !criterios.Tengo.Any(tenido => linea.Ingrediente!.NombreParaBusqueda.Contains(tenido)));
+
+                return new ResultadoDeBusqueda(receta, faltan, receta.Ingredientes.Count);
+            })
+            .ToList();
     }
 
     public async Task AnadirAsync(Receta receta, CancellationToken cancelacion = default)

@@ -63,7 +63,7 @@ de otros que encontrar.
 ## Fuera de alcance
 
 - **Paginación completa.** Hay un tope de resultados y un aviso de recorte; recorrer páginas se añadirá cuando el tope moleste de verdad.
-- **Ordenar por relevancia.** Los resultados salen por fecha de modificación. Puntuar coincidencias exige decidir qué pesa más, y sin uso real sería adivinar.
+- **Ordenar por relevancia general.** Los resultados salen por fecha de modificación por defecto. Puntuar coincidencias en abstracto exige decidir qué pesa más, y sin uso real sería adivinar — la 038 aportó ese caso de uso concreto ("qué puedo cocinar con lo que tengo") y con él un orden específico, no una relevancia general.
 - **Buscar dentro de la elaboración.** Solo nombre, ingredientes y tipo.
 - **Búsqueda difusa** (tolerar erratas).
 - **Etiquetas libres** — backlog.

@@ -437,14 +437,19 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
         ingredientes: String,
         tipoDePlato: String?,
         etiquetas: String,
+        tengo: String = "",
         cargarMas: Boolean = false
     ) {
         val listaDeIngredientes = ingredientes.split(',').map { it.trim() }.filter { it.isNotEmpty() }
         val listaDeEtiquetas = etiquetas.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+        val listaDeTengo = tengo.split(',').map { it.trim() }.filter { it.isNotEmpty() }
         val desde = if (cargarMas) _estado.value.resultados?.size ?: 0 else 0
 
         lanzar {
-            when (val resultado = api.buscar(nombre, listaDeIngredientes, tipoDePlato, listaDeEtiquetas, desde)) {
+            when (
+                val resultado =
+                    api.buscar(nombre, listaDeIngredientes, tipoDePlato, listaDeEtiquetas, listaDeTengo, desde)
+            ) {
                 is Resultado.Correcto -> _estado.update {
                     it.copy(
                         resultados = if (cargarMas) {

@@ -298,6 +298,7 @@ public sealed class ClienteDeApi(HttpClient http)
         IEnumerable<string> ingredientes,
         string? tipo,
         IEnumerable<string>? etiquetas = null,
+        IEnumerable<string>? tengo = null,
         int desde = 0)
     {
         var partes = new List<string>();
@@ -315,6 +316,12 @@ public sealed class ClienteDeApi(HttpClient http)
         foreach (var etiqueta in (etiquetas ?? []).Where(valor => !string.IsNullOrWhiteSpace(valor)))
         {
             partes.Add($"etiqueta={Uri.EscapeDataString(etiqueta)}");
+        }
+
+        // No filtra, solo ordena (038): primero lo que menos falta.
+        foreach (var tenido in (tengo ?? []).Where(valor => !string.IsNullOrWhiteSpace(valor)))
+        {
+            partes.Add($"tengo={Uri.EscapeDataString(tenido)}");
         }
 
         if (!string.IsNullOrWhiteSpace(tipo))

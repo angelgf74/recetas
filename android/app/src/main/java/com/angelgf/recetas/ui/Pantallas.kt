@@ -192,6 +192,19 @@ private fun ListaDeRecetas(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        // "Lo que tienes" (038): null si esa búsqueda no se ha
+                        // usado (recetario, favoritos), así que no aparece ahí.
+                        receta.ingredientesQueFaltan?.let { faltan ->
+                            Text(
+                                if (faltan == 0) {
+                                    "Tienes todo lo que hace falta"
+                                } else {
+                                    "Te faltan $faltan de ${receta.ingredientesTotales}"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
             }
@@ -613,6 +626,7 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
     var nombre by rememberSaveable { mutableStateOf("") }
     var ingredientes by rememberSaveable { mutableStateOf("") }
     var etiquetas by rememberSaveable { mutableStateOf("") }
+    var tengo by rememberSaveable { mutableStateOf("") }
     var tipo by rememberSaveable { mutableStateOf("") }
 
     Column(Modifier.fillMaxSize()) {
@@ -651,6 +665,18 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
 
             Spacer(Modifier.height(8.dp))
 
+            OutlinedTextField(
+                value = tengo,
+                onValueChange = { tengo = it },
+                label = { Text("Lo que tienes, separado por comas") },
+                supportingText = { Text("No filtra: ordena primero lo que menos falta.") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(Modifier.height(8.dp))
+
             Desplegable(
                 "Tipo de plato",
                 listOf("" to "Cualquiera") + TiposDePlato,
@@ -661,7 +687,7 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
             Spacer(Modifier.height(12.dp))
 
             Button(
-                onClick = { modelo.buscar(nombre, ingredientes, tipo.ifBlank { null }, etiquetas) },
+                onClick = { modelo.buscar(nombre, ingredientes, tipo.ifBlank { null }, etiquetas, tengo) },
                 enabled = !estado.cargando,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -687,7 +713,8 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
                     if (estado.hayMasResultados) {
                         Button(
                             onClick = {
-                                modelo.buscar(nombre, ingredientes, tipo.ifBlank { null }, etiquetas, cargarMas = true)
+                                modelo.buscar(
+                                    nombre, ingredientes, tipo.ifBlank { null }, etiquetas, tengo, cargarMas = true)
                             },
                             enabled = !estado.cargando,
                             modifier = Modifier.fillMaxWidth()

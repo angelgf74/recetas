@@ -41,7 +41,12 @@ data class ResumenDeReceta(
     val tipoDePlato: String,
     val visibilidad: String,
     val esMia: Boolean = true,
-    val fotoDePortadaId: String? = null
+    val fotoDePortadaId: String? = null,
+    // "Lo que tienes" (038): null si esa búsqueda no se ha usado, nunca cuando
+    // la respuesta es 0 -"no falta nada" es un resultado válido y distinto de
+    // "no se ha preguntado".
+    val ingredientesQueFaltan: Int? = null,
+    val ingredientesTotales: Int? = null
 )
 
 @Serializable

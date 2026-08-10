@@ -49,7 +49,15 @@ public sealed class RepositorioDeRecetasEnMemoria(
     /// privadas ajenas. Si aquí se relajara, los tests de aplicación pasarían con
     /// una implementación real insegura.
     /// </remarks>
-    public Task<IReadOnlyCollection<Receta>> BuscarAsync(
+    /// <remarks>
+    /// No reproduce "Lo que tienes" (038, <c>criterios.Tengo</c>): nada en
+    /// <c>Recetas.Aplicacion.Tests</c> ejerce ese camino hoy —está cubierto de
+    /// extremo a extremo contra PostgreSQL real en <c>BusquedaTests</c>—, así
+    /// que <see cref="ResultadoDeBusqueda.IngredientesQueFaltan"/> y
+    /// <see cref="ResultadoDeBusqueda.IngredientesTotales"/> siempre salen
+    /// <c>null</c> de este doble.
+    /// </remarks>
+    public Task<IReadOnlyCollection<ResultadoDeBusqueda>> BuscarAsync(
         Guid usuarioId,
         CriteriosDeBusqueda criterios,
         int maximo,
@@ -77,12 +85,14 @@ public sealed class RepositorioDeRecetasEnMemoria(
                 .Any(linea => catalogo?.NombreDeBusquedaDe(linea.IngredienteId)?.Contains(buscado) == true));
         }
 
-        return Task.FromResult<IReadOnlyCollection<Receta>>(
-            visibles
-                .OrderByDescending(receta => receta.FechaDeModificacion)
-                .Skip(desde)
-                .Take(maximo + 1)
-                .ToList());
+        var encontradas = visibles
+            .OrderByDescending(receta => receta.FechaDeModificacion)
+            .Skip(desde)
+            .Take(maximo + 1)
+            .ToList();
+
+        return Task.FromResult<IReadOnlyCollection<ResultadoDeBusqueda>>(
+            encontradas.Select(receta => new ResultadoDeBusqueda(receta, null, null)).ToList());
     }
 
     /// <summary>

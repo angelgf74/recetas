@@ -241,17 +241,20 @@ public static class RecetasEndpoints
             tipoDePlato = valor;
         }
 
-        // `ingrediente` y `etiqueta` se repiten en la consulta:
-        // ?ingrediente=tomate&ingrediente=albahaca&etiqueta=rapido
+        // `ingrediente`, `etiqueta` y `tengo` se repiten en la consulta:
+        // ?ingrediente=tomate&ingrediente=albahaca&etiqueta=rapido&tengo=huevo
         var ingredientes = peticion.Query["ingrediente"].Where(valor => valor is not null).ToList()!;
         var etiquetas = peticion.Query["etiqueta"].Where(valor => valor is not null).ToList()!;
+        var tengo = peticion.Query["tengo"].Where(valor => valor is not null).ToList()!;
 
-        var criterios = CriteriosDeBusqueda.Crear(nombre, ingredientes!, tipoDePlato, etiquetas!);
+        var criterios = CriteriosDeBusqueda.Crear(nombre, ingredientes!, tipoDePlato, etiquetas!, tengo!);
 
         var (resultados, hayMas) = await gestion.BuscarAsync(usuarioId, criterios, desde, cancelacion);
 
         return Results.Ok(new RespuestaDeBusqueda(
-            resultados.Select(receta => AResumen(receta, usuarioId)).ToList(),
+            resultados.Select(resultado => AResumen(
+                resultado.Receta, usuarioId, resultado.IngredientesQueFaltan, resultado.IngredientesTotales))
+                .ToList(),
             hayMas));
     }
 
@@ -444,7 +447,11 @@ public static class RecetasEndpoints
         return true;
     }
 
-    private static ResumenDeReceta AResumen(DominioReceta receta, Guid usuarioId) =>
+    private static ResumenDeReceta AResumen(
+        DominioReceta receta,
+        Guid usuarioId,
+        int? ingredientesQueFaltan = null,
+        int? ingredientesTotales = null) =>
         new(
             receta.Id,
             receta.Nombre,
@@ -452,7 +459,9 @@ public static class RecetasEndpoints
             receta.Visibilidad.ToString(),
             receta.FechaDeModificacion,
             receta.EsDe(usuarioId),
-            receta.FotoDePortada?.Id);
+            receta.FotoDePortada?.Id,
+            ingredientesQueFaltan,
+            ingredientesTotales);
 
     /// <param name="racionesPedidas">
     /// Raciones a las que ajustar las cantidades, o <c>null</c> para devolverlas tal

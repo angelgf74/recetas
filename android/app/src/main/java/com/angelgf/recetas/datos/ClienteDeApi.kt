@@ -295,6 +295,7 @@ class ClienteDeApi(
         ingredientes: List<String>,
         tipoDePlato: String? = null,
         etiquetas: List<String> = emptyList(),
+        tengo: List<String> = emptyList(),
         desde: Int = 0
     ): Resultado<RespuestaDeBusqueda> =
         envolver {
@@ -303,10 +304,12 @@ class ClienteDeApi(
                 if (!tipoDePlato.isNullOrBlank()) parameter("tipo", tipoDePlato)
                 if (desde > 0) parameter("desde", desde)
 
-                // Los dos se repiten, no se separan por comas: es como lo espera la
-                // API desde la feature 006 (ingrediente) y la 024 (etiqueta).
+                // Se repiten, no se separan por comas: es como lo espera la API
+                // desde la feature 006 (ingrediente), la 024 (etiqueta) y la 038
+                // (tengo, que no filtra, solo ordena).
                 ingredientes.filter { it.isNotBlank() }.forEach { parameter("ingrediente", it) }
                 etiquetas.filter { it.isNotBlank() }.forEach { parameter("etiqueta", it) }
+                tengo.filter { it.isNotBlank() }.forEach { parameter("tengo", it) }
             }
 
             traducir(respuesta)

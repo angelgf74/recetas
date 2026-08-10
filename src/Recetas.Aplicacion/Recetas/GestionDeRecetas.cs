@@ -125,7 +125,7 @@ public sealed class GestionDeRecetas(
     /// es un criterio de búsqueda: por eso va aparte de <paramref name="criterios"/>,
     /// igual que en <see cref="IRepositorioDeRecetas.BuscarAsync"/>.
     /// </param>
-    public async Task<(IReadOnlyList<Receta> Resultados, bool HayMas)> BuscarAsync(
+    public async Task<(IReadOnlyList<ResultadoDeBusqueda> Resultados, bool HayMas)> BuscarAsync(
         Guid usuarioId,
         CriteriosDeBusqueda criterios,
         int desde = 0,

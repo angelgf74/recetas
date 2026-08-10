@@ -15,18 +15,26 @@ namespace Recetas.Dominio.Recetas;
 /// Etiquetas que debe llevar la receta, ya normalizadas. Se combinan con
 /// <b>Y</b>, igual que <paramref name="Ingredientes"/> y por el mismo motivo.
 /// </param>
+/// <param name="Tengo">
+/// Ingredientes que se tienen a mano, ya normalizados (038). A diferencia de
+/// <paramref name="Ingredientes"/>, <b>no filtra</b>: ordena los resultados por
+/// cuántos ingredientes de la receta no están en esta lista, de menos a más.
+/// Una receta a la que le falta todo sigue apareciendo, la última.
+/// </param>
 public sealed record CriteriosDeBusqueda(
     string? Nombre,
     IReadOnlyCollection<string> Ingredientes,
     TipoDePlato? TipoDePlato,
-    IReadOnlyCollection<string> Etiquetas)
+    IReadOnlyCollection<string> Etiquetas,
+    IReadOnlyCollection<string> Tengo)
 {
     /// <summary>Construye los criterios normalizando el texto tal como llega del usuario.</summary>
     public static CriteriosDeBusqueda Crear(
         string? nombre,
         IEnumerable<string>? ingredientes,
         TipoDePlato? tipoDePlato,
-        IEnumerable<string>? etiquetas = null)
+        IEnumerable<string>? etiquetas = null,
+        IEnumerable<string>? tengo = null)
     {
         // La consulta pasa por la MISMA normalización que el texto guardado. Si
         // cada lado usara reglas distintas no casarían nunca, y el fallo sería
@@ -45,10 +53,17 @@ public sealed record CriteriosDeBusqueda(
             .Distinct()
             .ToList();
 
+        var tengoNormalizado = (tengo ?? [])
+            .Select(TextoParaBusqueda.Normalizar)
+            .Where(valor => valor.Length > 0)
+            .Distinct()
+            .ToList();
+
         return new CriteriosDeBusqueda(
             nombreNormalizado.Length > 0 ? nombreNormalizado : null,
             ingredientesNormalizados,
             tipoDePlato,
-            etiquetasNormalizadas);
+            etiquetasNormalizadas,
+            tengoNormalizado);
     }
 }

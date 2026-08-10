@@ -24,6 +24,16 @@
         </div>
 
         <div class="campo">
+            <label for="tengo">Lo que tienes</label>
+            <input id="tengo" type="search" @bind="_tengo"
+                   placeholder="patata, huevo" />
+            <p class="ayuda">
+                Separados por comas. No filtra: ordena primero las recetas a las
+                que menos les falta.
+            </p>
+        </div>
+
+        <div class="campo">
             <label for="etiquetas">Etiquetas</label>
             <input id="etiquetas" type="search" @bind="_etiquetas"
                    placeholder="rápido, sin gluten" />
@@ -88,6 +98,14 @@
                                         <span class="marca marca-publica">Publicada</span>
                                     }
                                 </span>
+                                @if (receta.IngredientesQueFaltan is { } faltan)
+                                {
+                                    <span class="ayuda">
+                                        @(faltan == 0
+                                            ? "Tienes todo lo que hace falta"
+                                            : $"Te faltan {faltan} de {receta.IngredientesTotales}")
+                                    </span>
+                                }
                             </span>
                         </a>
                     </li>
@@ -109,6 +127,7 @@
     private string _nombre = string.Empty;
     private string _ingredientes = string.Empty;
     private string _etiquetas = string.Empty;
+    private string _tengo = string.Empty;
     private string _tipo = string.Empty;
 
     private List<ResumenDeReceta>? _resultados;
@@ -173,6 +192,9 @@
         var etiquetas = _etiquetas
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-        return Api.BuscarAsync(_nombre, ingredientes, _tipo, etiquetas, desde);
+        var tengo = _tengo
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        return Api.BuscarAsync(_nombre, ingredientes, _tipo, etiquetas, tengo, desde);
     }
 }

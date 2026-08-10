@@ -41,13 +41,18 @@ public interface IRepositorioDeRecetas
     /// la primera operación que mira muchas recetas de golpe, y filtrar al final
     /// dejaría abierto que una refactorización devolviera la lista antes de
     /// aplicar la condición.
+    /// <para>
+    /// Devuelve <see cref="ResultadoDeBusqueda"/> y no <see cref="Receta"/> a
+    /// secas por <c>criterios.Tengo</c> (038): cuántos ingredientes faltan es un
+    /// dato de esta búsqueda, no de la receta.
+    /// </para>
     /// </remarks>
     /// <param name="maximo">Tope de resultados. Se pide uno más para saber si hay recorte.</param>
     /// <param name="desde">
     /// Desplazamiento para pedir la página siguiente (029). No es un criterio de
     /// búsqueda, así que va aparte de <paramref name="criterios"/>.
     /// </param>
-    Task<IReadOnlyCollection<Receta>> BuscarAsync(
+    Task<IReadOnlyCollection<ResultadoDeBusqueda>> BuscarAsync(
         Guid usuarioId,
         CriteriosDeBusqueda criterios,
         int maximo,
