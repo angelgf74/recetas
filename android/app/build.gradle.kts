@@ -47,7 +47,7 @@ android {
         //
         // El 1 lo consumió el paquete que se subió para que Play generase la clave
         // de firma. Reutilizarlo hace que la consola rechace el AAB.
-        versionCode = 4
+        versionCode = 5
         versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

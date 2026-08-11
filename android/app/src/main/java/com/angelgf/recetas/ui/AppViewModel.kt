@@ -96,7 +96,16 @@ data class EstadoDeLaApp(
     val cacheDelRecetario: Long? = null,
 
     /** Lo mismo que [cacheDelRecetario], pero para la receta abierta. */
-    val cacheDeLaFicha: Long? = null
+    val cacheDeLaFicha: Long? = null,
+
+    /**
+     * El `.zip` de "Descargar mis datos" (019), recién llegado. Es un evento de
+     * un solo uso: la pantalla lo consume —lo escribe a disco y ofrece
+     * compartirlo— y lo limpia con [AppViewModel.datosDescargadosConsumidos],
+     * para no repetir el guardado si la pantalla se vuelve a dibujar.
+     */
+    val datosDescargados: ByteArray? = null,
+    val descargandoDatos: Boolean = false
 )
 
 class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLocal) : ViewModel() {
@@ -163,6 +172,31 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
             }
         }
     }
+
+    /**
+     * Descarga el `.zip` con todo lo que el producto guarda de la cuenta (019).
+     * Guardarlo y ofrecer compartirlo es cosa de la pantalla, que tiene el
+     * `Context` de Android que este `ViewModel` no debe tocar: aquí solo se
+     * trae los bytes y se deja el evento en [EstadoDeLaApp.datosDescargados].
+     */
+    fun descargarMisDatos() {
+        _estado.update { it.copy(descargandoDatos = true, error = null) }
+
+        lanzar {
+            when (val resultado = api.descargarMisDatos()) {
+                is Resultado.Correcto -> _estado.update {
+                    it.copy(datosDescargados = resultado.valor, descargandoDatos = false)
+                }
+                is Resultado.Fallo -> _estado.update {
+                    it.copy(error = resultado.mensaje, descargandoDatos = false)
+                }
+                Resultado.SesionCaducada -> volverAlInicioDeSesion(null)
+            }
+        }
+    }
+
+    /** La pantalla ya ha escrito el archivo a disco: se limpia para no repetirlo. */
+    fun datosDescargadosConsumidos() = _estado.update { it.copy(datosDescargados = null) }
 
     fun borrarMiCuenta(contrasena: String) {
         lanzar {

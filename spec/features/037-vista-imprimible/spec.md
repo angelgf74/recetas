@@ -27,13 +27,13 @@ qué de esa misma página vale la pena en papel. El botón dispara
 previa y su propia elección de impresora—, no una llamada a la API ni un
 PDF generado en el servidor.
 
-## Alcance: solo web
+## Alcance original: solo web
 
-Android no lleva esta feature. Imprimir es una acción de navegador de
-escritorio; en el móvil, la pantalla completa ya hace de "vista legible", y
-la app no tiene una vía de impresión nativa (`PrintManager` de Android) que
-nadie ha pedido. Si hiciera falta, es una feature aparte con su propio
-alcance.
+Android no llevaba esta feature al escribirla: imprimir es una acción de
+navegador de escritorio, y la app no tenía una vía de impresión nativa
+(`PrintManager` de Android) que nadie hubiera pedido. **Se pidió después, y
+se añadió en la 040**, con `PrintManager` en vez de `window.print()` —mismo
+enfoque, HTML sencillo sin fotos, decide el propio diálogo del sistema—.
 
 ## Criterios de aceptación
 
@@ -52,7 +52,7 @@ alcance.
 
 ## Fuera de alcance
 
-- **Android.** Ver "Alcance" arriba.
+- ~~**Android.**~~ Añadido en la 040.
 - **PDF generado en el servidor.** El diálogo del navegador ya ofrece
   "Guardar como PDF" en cualquier sistema operativo moderno; duplicarlo en
   el servidor sería resolver dos veces el mismo problema.

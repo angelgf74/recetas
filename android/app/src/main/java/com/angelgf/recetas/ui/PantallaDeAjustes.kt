@@ -1,6 +1,7 @@
 package com.angelgf.recetas.ui
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
@@ -34,7 +35,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import com.angelgf.recetas.datos.Anuncios
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private const val URL_DE_LA_POLITICA = "https://recetas.angelgf.com.es/privacidad.html"
 
@@ -57,6 +63,16 @@ fun PantallaDeAjustes(estado: EstadoDeLaApp, modelo: AppViewModel) {
     // Cuántas recetas y fotos hay dentro: la baja lo dice antes de pedir
     // confirmación, y con números concretos, no con un "esto es irreversible".
     LaunchedEffect(Unit) { modelo.cargarResumenDeLaCuenta() }
+
+    // El .zip acaba de llegar (019): se escribe a disco y se ofrece
+    // compartirlo, y se avisa al ViewModel de que ya se ha consumido para no
+    // repetirlo si esta pantalla se vuelve a dibujar.
+    LaunchedEffect(estado.datosDescargados) {
+        estado.datosDescargados?.let { bytes ->
+            compartirDatosExportados(contexto, bytes)
+            modelo.datosDescargadosConsumidos()
+        }
+    }
 
     // Solo se ofrece si UMP dice que hace falta: fuera del Espacio Económico
     // Europeo no hay nada que revocar, y un botón que abre un formulario vacío
@@ -120,6 +136,15 @@ fun PantallaDeAjustes(estado: EstadoDeLaApp, modelo: AppViewModel) {
             }
 
             TextButton(onClick = { modelo.cerrarSesion() }) { Text("Cerrar sesión") }
+
+            Spacer(Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(Modifier.height(16.dp))
+
+            // Antes de la zona de baja y de cualquier otra cosa, no después:
+            // quien vaya a irse debería encontrarse primero la forma de
+            // llevarse sus datos (019), igual orden que en la web.
+            DescargarMisDatos(estado, modelo)
 
             Spacer(Modifier.height(24.dp))
             HorizontalDivider()
@@ -224,6 +249,33 @@ private fun BorrarMiCuenta(estado: EstadoDeLaApp, modelo: AppViewModel) {
 
 private fun recuento(cuantas: Int, singular: String, plural: String): String =
     if (cuantas == 1) "1 $singular" else "$cuantas $plural"
+
+/**
+ * Descargar mis datos (019). En la web es una descarga directa del
+ * navegador; aquí no hay "carpeta de descargas" del mismo modo, así que se
+ * ofrece compartir el `.zip` —guardar en Drive, mandarlo, abrirlo con
+ * cualquier aplicación que entienda `.zip`— a través del selector del
+ * sistema.
+ */
+@Composable
+private fun DescargarMisDatos(estado: EstadoDeLaApp, modelo: AppViewModel) {
+    Text("Descargar mis datos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(8.dp))
+    Text(
+        "Un archivo con todas tus recetas y tus fotos, tal como las subiste. " +
+            "Lleva tu correo: guárdalo donde guardarías cualquier cosa personal.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+    Spacer(Modifier.height(12.dp))
+
+    OutlinedButton(
+        onClick = { modelo.descargarMisDatos() },
+        enabled = !estado.descargandoDatos,
+        modifier = Modifier.fillMaxWidth()
+    ) { Text(if (estado.descargandoDatos) "Preparando el archivo…" else "Descargar mis datos") }
+}
 
 /**
  * Cambiar la contraseña con la sesión iniciada (023), sabiendo la actual.
@@ -358,3 +410,30 @@ private val TiposDeSugerencia = listOf(
     "PreguntaDeSoporte" to "Pregunta de soporte",
     "OtraConsulta" to "Otra consulta"
 )
+
+/**
+ * Escribe el `.zip` de "Descargar mis datos" (019) en un subdirectorio propio
+ * del caché —el mismo que declara `file_paths.xml`, nada más— y abre el
+ * selector de aplicaciones del sistema para compartirlo.
+ *
+ * No hay "carpeta de descargas" a la que apuntar como en un navegador de
+ * escritorio: compartir es lo más parecido en Android a "aquí tienes tu
+ * archivo, haz con él lo que quieras" —guardarlo en Drive, mandarlo, abrirlo
+ * con un gestor de archivos—.
+ */
+private fun compartirDatosExportados(contexto: Context, bytes: ByteArray) {
+    val directorio = File(contexto.cacheDir, "datos-exportados").apply { mkdirs() }
+    val nombre = "recetas-${SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())}.zip"
+    val archivo = File(directorio, nombre)
+    archivo.writeBytes(bytes)
+
+    val uri = FileProvider.getUriForFile(contexto, "com.angelgf.recetas.fileprovider", archivo)
+
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "application/zip"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+
+    contexto.startActivity(Intent.createChooser(intent, "Guardar o compartir tus datos"))
+}

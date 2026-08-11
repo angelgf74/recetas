@@ -87,6 +87,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
 39. **[039 · Tiempo de preparación buscable](../features/039-tiempo-de-preparacion/spec.md)** — campo opcional en `Receta`, mismo patrón que `Raciones` (010): sin valor por defecto, porque las recetas que ya existen no dicen cuánto tardan. La búsqueda suma "listo en máximo N minutos", un techo —no un rango— que descarta también lo que no declara tiempo: lo que no se puede confirmar, no cuenta como que sí, igual que el resto de criterios de 006/038. A diferencia de `Raciones`, sí entra en `ResumenDeReceta`: es la propia columna, sin ninguna consulta de más, y sin mostrarlo el filtro no se explica por sí solo.
 
+40. **[040 · Android: imprimir y exportar mis datos](../features/040-android-imprimir-y-exportar/spec.md)** — cierra los dos únicos huecos de paridad que quedaban con la web, los dos dejados a propósito como "si se pide, se añade" en sus features originales (019 y 037). Imprimir usa `PrintManager` con un `WebView` que nunca se muestra, solo para generar el `PrintDocumentAdapter` de un HTML sin fotos —mismo espíritu que `window.print()` en la web—. Exportar trae el mismo `.zip` de la 019 y lo ofrece por el selector de compartir del sistema en vez de una "carpeta de descargas" que Android no tiene, servido por un `FileProvider` acotado a un subdirectorio propio del caché, nunca al caché entero.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._

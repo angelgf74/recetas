@@ -97,6 +97,24 @@ class ClienteDeApi(
 
     suspend fun yo(): Resultado<RespuestaDeIdentidad> = leer("yo")
 
+    /**
+     * El `.zip` con todo lo que el producto guarda de la cuenta (019).
+     *
+     * A diferencia de [imagen] —que traga el error y devuelve `null`—, aquí sí
+     * hace falta propagarlo: la pantalla tiene que poder decir por qué ha
+     * fallado una descarga que el usuario ha pedido a propósito.
+     */
+    suspend fun descargarMisDatos(): Resultado<ByteArray> =
+        envolver {
+            val respuesta = http.get("yo/datos")
+
+            if (respuesta.status.isSuccess()) {
+                Resultado.Correcto(respuesta.readRawBytes())
+            } else {
+                Resultado.Fallo(mensajeDeError(respuesta))
+            }
+        }
+
     // ------------------------------------------------------------ Recetas
 
     suspend fun misRecetas(): Resultado<List<ResumenDeReceta>> = leer("recetas")

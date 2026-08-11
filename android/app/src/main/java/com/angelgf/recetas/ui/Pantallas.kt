@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -285,8 +286,17 @@ fun PantallaDeFicha(estado: EstadoDeLaApp, modelo: AppViewModel, alElegirFoto: (
                     // la propia. Con texto y no solo un corazón: un corazón suelto
                     // se lee como "me gusta", y esto no le cuenta nada a nadie.
                     Spacer(Modifier.height(16.dp))
-                    OutlinedButton(onClick = { modelo.cambiarFavorita(receta.id, !receta.esFavorita) }) {
-                        Text(if (receta.esFavorita) "Quitar de favoritos" else "Guardar en favoritos")
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { modelo.cambiarFavorita(receta.id, !receta.esFavorita) }) {
+                            Text(if (receta.esFavorita) "Quitar de favoritos" else "Guardar en favoritos")
+                        }
+
+                        // Disponible para cualquiera que pueda ver la receta, igual
+                        // que el favorito: no es una acción de autor.
+                        val contextoDeImpresion = LocalContext.current
+                        OutlinedButton(onClick = { imprimirReceta(contextoDeImpresion, receta) }) {
+                            Text("Imprimir")
+                        }
                     }
                     Text(
                         "Tus favoritos son privados: nadie más los ve.",

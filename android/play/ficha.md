@@ -125,13 +125,14 @@ Favoritos privados, visor de fotos y foto de portada. Etiquetas libres y
 conversión de unidades al escalar. Recetario disponible sin conexión.
 
 Búsqueda ampliada: paginación, orden por lo que ya tienes en casa y filtro
-por tiempo de preparación. Exporta tus recetas y favoritos.
+por tiempo de preparación. Imprime una receta o descarga todos tus datos
+desde Ajustes.
 
 Cambia tu contraseña o cierra todas tus sesiones desde Ajustes. Envía
 sugerencias. Importar desde una web ahora trae también la foto.
 ```
 
-(~415)
+(~380)
 
 ---
 

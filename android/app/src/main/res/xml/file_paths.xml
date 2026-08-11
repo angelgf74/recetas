@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Solo el subdirectorio donde se escribe el .zip de "Descargar mis datos"
+    (019), no el caché entero de la app -que también guarda la copia sin
+    conexión (031) y las miniaturas, nada de eso debe quedar expuesto por
+    content://-.
+-->
+<paths>
+    <cache-path name="datos_exportados" path="datos-exportados/" />
+</paths>

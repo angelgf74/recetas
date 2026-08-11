@@ -58,6 +58,23 @@
                 <data android:pathPrefix="/contrasena/nueva" />
             </intent-filter>
         </activity>
+
+        <!--
+            Solo para compartir el .zip de "Descargar mis datos" (019): un
+            content:// temporal sobre el propio caché de la aplicación, nunca
+            un archivo accesible por su ruta real. authorities único por
+            aplicación instalada, o Android rechaza la instalación si choca
+            con otra que use el mismo.
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="com.angelgf.recetas.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

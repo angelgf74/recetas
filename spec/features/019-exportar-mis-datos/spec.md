@@ -34,4 +34,4 @@ Conviene tenerlo **antes** de que alguien lo pida, no después. Con la aplicaci�
 - **Generación en segundo plano con aviso por correo.** Haría falta una cola de trabajos y almacenamiento temporal. Con los tamaños de este producto —decenas de recetas y unas pocas fotos— la descarga directa basta; si algún día no basta, se nota en el tiempo de respuesta y entonces se hace.
 - **Importar lo exportado.** Sería otra feature, y una que además abre la puerta a subir archivos preparados por terceros.
 - **Formatos de recetario estándar** (`schema.org/Recipe`, Paprika, Mealie). El RGPD pide un formato estructurado y de uso común, y JSON lo es. La interoperabilidad con otras aplicaciones es otra conversación.
-- **Exportar desde Android.** La web basta para un caso que se usa una vez en la vida, y en el móvil un `.zip` es incómodo de manejar. Si se pide, se añade.
+- ~~**Exportar desde Android.**~~ Añadido en la 040: se pidió, y "si se pide, se añade" era justo la condición que se dejó anotada aquí.
