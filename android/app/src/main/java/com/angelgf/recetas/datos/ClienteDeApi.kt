@@ -275,6 +275,16 @@ class ClienteDeApi(
             traducir(respuesta)
         }
 
+    /** Cuerpo binario puro, como `subirFoto`: mismo endpoint que la web (041). */
+    suspend fun importarDesdeFoto(contenido: ByteArray): Resultado<RespuestaDeImportacion> =
+        envolver {
+            val respuesta = http.post("recetas/importaciones/foto") {
+                setBody(contenido)
+            }
+
+            traducir(respuesta)
+        }
+
     // ------------------------------------------------------------ Cuenta
 
     suspend fun solicitarAlta(correo: String): Resultado<String> =

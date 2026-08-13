@@ -29,6 +29,14 @@ public static class LimitesDePeticiones
     public const string Importacion = "importacion";
 
     /// <summary>
+    /// Importar desde una foto (041) reconoce el texto en el propio servidor con
+    /// PaddleOCR: cada llamada es cara en CPU, aunque no tenga coste de un
+    /// vendor. Cubo propio y más estrecho que el de la URL, para que un abuso
+    /// aquí no consuma también el presupuesto de importar por enlace.
+    /// </summary>
+    public const string ImportacionDeFoto = "importacion-de-foto";
+
+    /// <summary>
     /// Cada denuncia manda un correo al responsable del servicio. Sin límite, el
     /// endpoint es una forma cómoda de inundarle el buzón, y el remitente sería el
     /// propio dominio del proyecto.
@@ -57,6 +65,7 @@ public static class LimitesDePeticiones
         var maximoDeInicios = configuracion.GetValue("Limites:IniciosDeSesionPorVentana", 10);
         var maximoDeCambiosDeContrasena = configuracion.GetValue("Limites:CambiosDeContrasenaPorVentana", 10);
         var maximoDeImportaciones = configuracion.GetValue("Limites:ImportacionesPorVentana", 20);
+        var maximoDeImportacionesDeFoto = configuracion.GetValue("Limites:ImportacionesDeFotoPorVentana", 10);
         var maximoDeDenuncias = configuracion.GetValue("Limites:DenunciasPorVentana", 10);
         var maximoDeExportaciones = configuracion.GetValue("Limites:ExportacionesPorVentana", 3);
         var maximoDeSugerencias = configuracion.GetValue("Limites:SugerenciasPorVentana", 10);
@@ -100,6 +109,15 @@ public static class LimitesDePeticiones
                         // Holgado para un uso normal —se importa una receta de vez
                         // en cuando— y estrecho para usar la API como ariete.
                         PermitLimit = maximoDeImportaciones,
+                        Window = TimeSpan.FromMinutes(5)
+                    }));
+
+            opciones.AddPolicy(ImportacionDeFoto, contexto =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    ClaveDeParticion(contexto),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = maximoDeImportacionesDeFoto,
                         Window = TimeSpan.FromMinutes(5)
                     }));
 

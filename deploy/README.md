@@ -28,6 +28,12 @@ falla a partir de la parada del servicio, revierte a la release anterior.
 
 Para revisar el paquete sin subir nada: `./deploy/publish.ps1 -SoloEmpaquetar`.
 
+**El paquete de la API creció bastante desde la 041** (importar receta desde
+una foto, OCR local con PaddleOCR): las librerías nativas de inferencia
+(`Sdcb.PaddleInference.runtime.*`) rondan varios cientos de MB. No hace falta
+ningún paso manual —los modelos van incrustados en el propio paquete
+NuGet—, solo cuenta con que el `scp` tarde más que antes.
+
 ## Preparación del servidor (solo la primera vez)
 
 Todos estos pasos necesitan `sudo`, que en este servidor **pide contraseña**, así

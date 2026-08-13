@@ -130,6 +130,33 @@ public sealed class ClienteDeApi(HttpClient http)
         }
     }
 
+    /// <summary>
+    /// Pide al servidor que reconozca (OCR) el texto de una foto de receta y
+    /// devuelve un borrador, igual que <see cref="ImportarRecetaAsync"/> con una
+    /// URL (041).
+    /// </summary>
+    public async Task<(ResultadoDeLlamada Resultado, RespuestaDeImportacion? Borrador)> ImportarRecetaDesdeFotoAsync(
+        Stream contenido)
+    {
+        try
+        {
+            using var cuerpo = new StreamContent(contenido);
+            var respuesta = await http.PostAsync("recetas/importaciones/foto", cuerpo);
+
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                return (await TraducirErrorAsync(respuesta), null);
+            }
+
+            return (ResultadoDeLlamada.Correcto(),
+                await respuesta.Content.ReadFromJsonAsync<RespuestaDeImportacion>());
+        }
+        catch (HttpRequestException)
+        {
+            return (ResultadoDeLlamada.Fallido(MensajeDeRedCaida), null);
+        }
+    }
+
     public Task<ResultadoDeLlamada> ActualizarRecetaAsync(Guid id, PeticionDeReceta peticion) =>
         EnviarAsync(HttpMethod.Put, $"recetas/{id}", peticion);
 

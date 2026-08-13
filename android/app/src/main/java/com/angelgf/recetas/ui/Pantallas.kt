@@ -787,6 +787,12 @@ fun PantallaDeFavoritas(estado: EstadoDeLaApp, modelo: AppViewModel) {
 
 @Composable
 fun Barra(titulo: String, modelo: AppViewModel, atras: (() -> Unit)? = null) {
+    var ayudaAbierta by rememberSaveable { mutableStateOf(false) }
+
+    if (ayudaAbierta) {
+        AyudaDialog(alCerrar = { ayudaAbierta = false })
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -821,6 +827,8 @@ fun Barra(titulo: String, modelo: AppViewModel, atras: (() -> Unit)? = null) {
             // Cerrar sesión se movió a Ajustes para hacer sitio a las opciones de
             // privacidad, que Google exige que sean accesibles desde la aplicación.
             TextButton(onClick = { modelo.irAAjustes() }, contentPadding = relleno) { Text("Ajustes") }
+
+            TextButton(onClick = { ayudaAbierta = true }, contentPadding = relleno) { Text("Ayuda") }
         }
     }
 }

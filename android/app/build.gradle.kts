@@ -47,8 +47,11 @@ android {
         //
         // El 1 lo consumió el paquete que se subió para que Play generase la clave
         // de firma. Reutilizarlo hace que la consola rechace el AAB.
-        versionCode = 5
-        versionName = "1.1"
+        // versionCode 6: importar desde foto (041/044) y ayuda dentro de la
+        // aplicacion (043/044). versionName sube a 1.2: dos funcionalidades
+        // nuevas para quien usa la aplicacion, no solo un paquete acumulado.
+        versionCode = 6
+        versionName = "1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

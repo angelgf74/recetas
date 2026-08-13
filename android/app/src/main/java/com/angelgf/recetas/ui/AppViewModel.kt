@@ -59,6 +59,14 @@ data class EstadoDeLaApp(
     val origenDelBorrador: String? = null,
 
     /**
+     * La importación vino de una foto (041/044), no de una URL. Aparte de
+     * `origenDelBorrador == null` porque esa condición también sería cierta
+     * si algo hubiera fallado antes de rellenarlo — un campo explícito no
+     * exige esa inferencia.
+     */
+    val importadoDeFoto: Boolean = false,
+
+    /**
      * Foto de la receta importada (027), ya descargada y lista para subirse en
      * cuanto el usuario guarde el formulario. `null` si no había o no se pudo traer.
      */
@@ -358,6 +366,7 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
                 borrador = null,
                 origenDelBorrador = null,
                 imagenDelBorrador = null,
+                importadoDeFoto = false,
                 recetaAEditar = null
             )
         }
@@ -370,7 +379,8 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
                 aviso = null,
                 recetaAEditar = receta,
                 borrador = null,
-                imagenDelBorrador = null
+                imagenDelBorrador = null,
+                importadoDeFoto = false
             )
         }
 
@@ -663,6 +673,26 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
                         borrador = aBorrador(resultado.valor),
                         origenDelBorrador = resultado.valor.origen,
                         imagenDelBorrador = resultado.valor.imagen,
+                        importadoDeFoto = false,
+                        error = null
+                    )
+                }
+                is Resultado.Fallo -> _estado.update { it.copy(error = resultado.mensaje) }
+                Resultado.SesionCaducada -> volverAlInicioDeSesion(null)
+            }
+        }
+    }
+
+    /** Mismo borrador que `importar`, pero desde una foto (041/044) en vez de una URL. */
+    fun importarDesdeFoto(contenido: ByteArray) {
+        lanzar {
+            when (val resultado = api.importarDesdeFoto(contenido)) {
+                is Resultado.Correcto -> _estado.update {
+                    it.copy(
+                        borrador = aBorrador(resultado.valor),
+                        origenDelBorrador = resultado.valor.origen,
+                        imagenDelBorrador = resultado.valor.imagen,
+                        importadoDeFoto = true,
                         error = null
                     )
                 }

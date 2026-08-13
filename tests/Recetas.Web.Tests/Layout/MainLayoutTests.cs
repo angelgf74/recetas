@@ -62,5 +62,33 @@ public class MainLayoutTests : ContextoDeWeb
         Assert.Equal("false", pantalla.Find("button.boton-menu").GetAttribute("aria-expanded"));
     }
 
+    [Fact]
+    public void ConSesion_MuestraElBotonDeAyuda()
+    {
+        var pantalla = Pintar();
+
+        Assert.NotNull(pantalla.Find("button.enlace-ayuda"));
+    }
+
     private IRenderedComponent<MainLayout> Pintar() => RenderComponent<MainLayout>();
+}
+
+/// <summary>
+/// El botón de ayuda (043) tiene que verse también sin sesión: cubre el alta
+/// y el inicio de sesión, así que no puede depender de <c>RutaProtegida</c>.
+/// </summary>
+public class MainLayoutSinSesionTests : ContextoDeWeb
+{
+    public MainLayoutSinSesionTests() : base(conSesion: false)
+    {
+    }
+
+    [Fact]
+    public void SinSesion_MuestraElBotonDeAyuda_YNoElMenu()
+    {
+        var pantalla = RenderComponent<MainLayout>();
+
+        Assert.NotNull(pantalla.Find("button.enlace-ayuda"));
+        Assert.Empty(pantalla.FindAll("button.boton-menu"));
+    }
 }

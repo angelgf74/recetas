@@ -66,8 +66,10 @@ QUÉ PUEDES HACER
   decidir qué hacer con lo que te queda en la nevera.
 • Ajusta las cantidades a los comensales que seas. No es una multiplicación
   seca: redondea a cantidades que se puedan medir de verdad en una cocina.
-• Importa una receta pegando la dirección de una página web. Se rellena el
-  formulario y tú revisas antes de guardar.
+• Importa una receta pegando la dirección de una página web, o a partir de
+  una foto —de un libro, escrita a mano o una captura—: el texto se
+  reconoce automáticamente y rellena el formulario para que tú revises
+  antes de guardar.
 • Lee la receta con la pantalla encendida: no se apaga sola mientras cocinas,
   así no tienes que desbloquear el móvil con las manos llenas de harina.
 
@@ -114,25 +116,23 @@ También puedes usar Recetas desde el navegador, con la misma cuenta, en
 recetas.angelgf.com.es
 ```
 
-(2 528)
+(~2 600)
 
 ---
 
 ## Novedades de la versión (máx. 500)
 
 ```
-Favoritos privados, visor de fotos y foto de portada. Etiquetas libres y
-conversión de unidades al escalar. Recetario disponible sin conexión.
+Novedad: importa una receta a partir de una foto —de un libro, escrita a
+mano o una captura—. El texto se reconoce automáticamente y rellena el
+formulario para que lo revises antes de guardar.
 
-Búsqueda ampliada: paginación, orden por lo que ya tienes en casa y filtro
-por tiempo de preparación. Imprime una receta o descarga todos tus datos
-desde Ajustes.
-
-Cambia tu contraseña o cierra todas tus sesiones desde Ajustes. Envía
-sugerencias. Importar desde una web ahora trae también la foto.
+También hay una sección de Ayuda dentro de la aplicación, con una guía de
+todo lo que puedes hacer: recetario, búsqueda, ajustar raciones, importar,
+imprimir y descargar tus datos.
 ```
 
-(~380)
+(~370)
 
 ---
 

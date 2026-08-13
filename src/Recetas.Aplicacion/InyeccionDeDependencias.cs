@@ -31,6 +31,7 @@ public static class InyeccionDeDependencias
         servicios.AddScoped<GestionDeRecetas>();
         servicios.AddScoped<GestionDeFotos>();
         servicios.AddScoped<ImportarReceta>();
+        servicios.AddScoped<ImportarRecetaDesdeFoto>();
         servicios.AddScoped<GestionDeFavoritos>();
         servicios.AddScoped<GestionDeDenuncias>();
         servicios.AddScoped<RetirarPorModeracion>();

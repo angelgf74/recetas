@@ -1,4 +1,5 @@
 @page "/recetas/nueva"
+@using Microsoft.AspNetCore.Components.Forms
 @using Recetas.Contratos.Recetas
 @using Recetas.Web.Componentes
 @using Recetas.Web.Servicios
@@ -44,6 +45,30 @@
                 Importado de <strong>@_origen</strong>. Revisa los ingredientes y los pasos antes de guardar.
             </div>
         }
+        else if (_importadoDeFoto)
+        {
+            <div class="aviso aviso-exito" role="status">
+                Texto reconocido en la foto. El OCR se equivoca a veces: revisa los
+                ingredientes y los pasos antes de guardar.
+            </div>
+        }
+    </section>
+
+    <section class="importar">
+        <label for="foto-importar">¿Tienes una foto de la receta, de un libro o escrita a mano?</label>
+
+        <div class="importar-fila">
+            <label class="boton boton-secundario">
+                @(_importandoFoto ? "Leyendo…" : "Elegir o hacer una foto")
+                <InputFile id="foto-importar" OnChange="ImportarDesdeFotoAsync" accept="image/*"
+                           capture="environment" disabled="@_importandoFoto" hidden />
+            </label>
+        </div>
+
+        <p class="ayuda">
+            El texto se reconoce en el servidor y no se guarda la foto: solo se usa
+            para rellenar el formulario, que revisas igual que al importar por enlace.
+        </p>
     </section>
 
     <FormularioDeReceta AlGuardar="GuardarAsync"
@@ -61,6 +86,8 @@
     private string _direccion = string.Empty;
     private string? _origen;
     private bool _importando;
+    private bool _importandoFoto;
+    private bool _importadoDeFoto;
 
     /// <summary>
     /// Foto ya descargada y limpia que trajo la importación (027), en memoria
@@ -74,10 +101,41 @@
         _importando = true;
         _avisoDeImportacion = null;
         _origen = null;
+        _importadoDeFoto = false;
         _imagenImportada = null;
 
         var (resultado, borrador) = await Api.ImportarRecetaAsync(_direccion);
+        AplicarBorrador(resultado, borrador);
 
+        _importando = false;
+    }
+
+    /// <summary>
+    /// Reconoce el texto de una foto (041) con el mismo flujo de precarga que
+    /// importar por URL: revisable, nunca guardado hasta que el usuario lo
+    /// envíe.
+    /// </summary>
+    private async Task ImportarDesdeFotoAsync(InputFileChangeEventArgs argumentos)
+    {
+        _importandoFoto = true;
+        _avisoDeImportacion = null;
+        _origen = null;
+        _importadoDeFoto = false;
+        _imagenImportada = null;
+
+        // El tope debe ir por encima del de la API para que sea el servidor quien
+        // decida; aquí solo se evita cargar en memoria algo desmesurado.
+        await using var contenido = argumentos.File.OpenReadStream(maxAllowedSize: 12 * 1024 * 1024);
+
+        var (resultado, borrador) = await Api.ImportarRecetaDesdeFotoAsync(contenido);
+        AplicarBorrador(resultado, borrador);
+        _importadoDeFoto = resultado.Correcta && borrador is not null;
+
+        _importandoFoto = false;
+    }
+
+    private void AplicarBorrador(ResultadoDeLlamada resultado, RespuestaDeImportacion? borrador)
+    {
         if (borrador is not null)
         {
             // Objeto nuevo en cada importación: el formulario detecta el cambio por
@@ -97,8 +155,6 @@
         {
             _avisoDeImportacion = resultado;
         }
-
-        _importando = false;
     }
 
     private async Task GuardarAsync(PeticionDeReceta peticion)

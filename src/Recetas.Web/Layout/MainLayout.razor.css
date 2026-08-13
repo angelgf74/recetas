@@ -18,6 +18,17 @@
     text-decoration: none;
 }
 
+/* Agrupa el botón de ayuda con el menú/navegación a la derecha de la marca.
+   El margen automático vive aquí, no en `.boton-menu` ni en `.navegacion`:
+   dos elementos con `margin-left: auto` a la vez repartirían el hueco entre
+   ambos en lugar de empujar el grupo entero contra el borde. */
+.cabecera-acciones {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-3);
+    margin-left: auto;
+}
+
 .contenido {
     width: 100%;
     max-width: var(--ancho-contenido);

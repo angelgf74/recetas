@@ -8,28 +8,34 @@
 <header class="cabecera">
     <a class="marca" href="/">Recetas</a>
 
-    @if (_haySesion)
-    {
-        @*
-            Botón de menú: el CSS lo oculta a partir de 40rem, donde los cinco
-            enlaces ya caben en línea. Por debajo, la navegación cuelga de él.
-        *@
-        <button type="button" class="boton-menu"
-                aria-expanded="@(_menuAbierto ? "true" : "false")"
-                aria-controls="menu-de-navegacion"
-                aria-label="@(_menuAbierto ? "Cerrar menú" : "Abrir menú")"
-                @onclick="() => _menuAbierto = !_menuAbierto">
-            <Icono Nombre="@(_menuAbierto ? "cerrar" : "menu")" />
-        </button>
+    @* Siempre visible, con sesión o sin ella: la ayuda cubre también el alta
+       y el inicio de sesión. *@
+    <div class="cabecera-acciones">
+        <Ayuda />
 
-        <nav id="menu-de-navegacion" class="navegacion @(_menuAbierto ? "navegacion-abierta" : "")">
-            <a href="/recetas" @onclick="CerrarMenu">Mi recetario</a>
-            <a href="/favoritos" @onclick="CerrarMenu">Favoritos</a>
-            <a href="/buscar" @onclick="CerrarMenu">Buscar</a>
-            <a href="/mi-cuenta" @onclick="CerrarMenu">Mi cuenta</a>
-            <button type="button" class="enlace" @onclick="CerrarSesionAsync">Salir</button>
-        </nav>
-    }
+        @if (_haySesion)
+        {
+            @*
+                Botón de menú: el CSS lo oculta a partir de 40rem, donde los cinco
+                enlaces ya caben en línea. Por debajo, la navegación cuelga de él.
+            *@
+            <button type="button" class="boton-menu"
+                    aria-expanded="@(_menuAbierto ? "true" : "false")"
+                    aria-controls="menu-de-navegacion"
+                    aria-label="@(_menuAbierto ? "Cerrar menú" : "Abrir menú")"
+                    @onclick="() => _menuAbierto = !_menuAbierto">
+                <Icono Nombre="@(_menuAbierto ? "cerrar" : "menu")" />
+            </button>
+
+            <nav id="menu-de-navegacion" class="navegacion @(_menuAbierto ? "navegacion-abierta" : "")">
+                <a href="/recetas" @onclick="CerrarMenu">Mi recetario</a>
+                <a href="/favoritos" @onclick="CerrarMenu">Favoritos</a>
+                <a href="/buscar" @onclick="CerrarMenu">Buscar</a>
+                <a href="/mi-cuenta" @onclick="CerrarMenu">Mi cuenta</a>
+                <button type="button" class="enlace" @onclick="CerrarSesionAsync">Salir</button>
+            </nav>
+        }
+    </div>
 </header>
 
 <main class="contenido">

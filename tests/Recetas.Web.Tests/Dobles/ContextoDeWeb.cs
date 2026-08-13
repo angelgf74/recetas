@@ -17,18 +17,23 @@ public abstract class ContextoDeWeb : TestContext
 {
     protected ManejadorDeRespuestas Respuestas { get; } = new();
 
-    protected ContextoDeWeb()
+    /// <param name="conSesion">
+    /// Casi todos los tests necesitan sesión iniciada — sin ella,
+    /// <c>RutaProtegida</c> no pinta nada y las páginas renderizarían en
+    /// blanco—, así que es el valor por defecto. En <c>false</c> simula el
+    /// testigo ausente, para lo poco que debe verse igual con sesión o sin
+    /// ella (la cabecera, 043).
+    /// </param>
+    protected ContextoDeWeb(bool conSesion = true)
     {
         // bUnit deja el interoperador de JavaScript en modo estricto: cualquier
         // llamada no preparada revienta. Se pasa a laxo porque lo que se prueba
         // aquí es qué se ofrece en pantalla, no el acceso a localStorage.
         JSInterop.Mode = JSRuntimeMode.Loose;
 
-        // Con la sesión cerrada, `RutaProtegida` no pinta nada y todas las
-        // páginas renderizarían en blanco. Se simula el testigo guardado en
-        // localStorage, que es de donde lo lee `EstadoDeSesion`.
+        // De aquí lee `EstadoDeSesion` el testigo guardado en localStorage.
         JSInterop.Setup<string?>("localStorage.getItem", "recetas.acceso")
-            .SetResult("testigo-de-prueba");
+            .SetResult(conSesion ? "testigo-de-prueba" : null);
 
         Services.AddScoped<EstadoDeSesion>();
         Services.AddScoped(_ => new ClienteDeApi(new HttpClient(Respuestas)

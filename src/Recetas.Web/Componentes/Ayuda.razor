@@ -1,0 +1,157 @@
+@*
+    Guía de uso de la aplicación entera, en un modal (043).
+
+    Estado abierto/cerrado interno, como `Confirmacion`: quien coloca el
+    botón no orquesta nada. Mismo patrón de diálogo accesible que
+    `VisorDeFotos` (022) — foco al abrir, Escape para cerrar, sin JavaScript
+    propio porque la política de seguridad de contenido en producción no
+    admite `unsafe-inline`.
+
+    El contenido es estático a propósito: es texto de la aplicación, no un
+    dato de usuario, así que vive aquí y no en un fichero aparte ni en la API.
+*@
+
+<button type="button" class="enlace-ayuda" @onclick="Abrir">
+    <Icono Nombre="ayuda" />
+    Ayuda
+</button>
+
+@if (_abierta)
+{
+    <div class="superposicion-ayuda" role="dialog" aria-modal="true" aria-label="Ayuda"
+         tabindex="-1" @ref="_dialogo" @onkeydown="AlPulsarTecla" @onclick="Cerrar">
+
+        @* Solo el fondo cierra: sin esto, cualquier clic dentro del texto lo cerraría. *@
+        <div class="superposicion-ayuda-contenido" @onclick:stopPropagation="true">
+            <div class="superposicion-ayuda-barra">
+                <h2>Ayuda</h2>
+                <button type="button" class="boton-accion" title="Cerrar" aria-label="Cerrar"
+                        @onclick="Cerrar">
+                    <Icono Nombre="cerrar" />
+                </button>
+            </div>
+
+            <div class="superposicion-ayuda-cuerpo">
+                <section>
+                    <h3>Tu cuenta</h3>
+                    <p>
+                        El acceso es solo con cuenta: no hay nada que ver sin iniciar sesión.
+                        Darse de alta es en dos pasos — indicas tu correo, te llega un enlace,
+                        y al abrirlo eliges contraseña. Solo entonces existe la cuenta. Si
+                        olvidas la contraseña, "Recuperar contraseña" funciona igual: correo,
+                        enlace, contraseña nueva.
+                    </p>
+                    <p>
+                        Desde "Mi cuenta" puedes cambiar la contraseña, cerrar todas las
+                        sesiones abiertas a la vez (útil si crees que alguien más tiene tu
+                        sesión), descargar tus datos y borrar la cuenta.
+                    </p>
+                </section>
+
+                <section>
+                    <h3>Tu recetario</h3>
+                    <p>
+                        Cada receta que creas es <strong>privada</strong> por defecto: solo tú
+                        la ves. Puedes publicarla para que cualquier otro usuario registrado la
+                        vea, y despublicarla cuando quieras — sigue siendo tuya, solo deja de
+                        ser visible para los demás.
+                    </p>
+                    <p>
+                        Puedes añadir fotos a una receta y elegir cuál es la portada. Marca
+                        cualquier receta que puedas ver como favorita — tus favoritos son
+                        privados, nadie más los ve — aunque su autor la despublique después,
+                        seguirás pudiendo verla tú.
+                    </p>
+                </section>
+
+                <section>
+                    <h3>Buscar</h3>
+                    <p>
+                        Busca por nombre, por ingredientes, por etiquetas libres que tú mismo
+                        pongas a tus recetas, por tiempo de preparación o por tipo de plato. "Lo
+                        que tienes" busca recetas que se puedan hacer con los ingredientes que
+                        escribas, aunque les falten algunos.
+                    </p>
+                </section>
+
+                <section>
+                    <h3>Ajustar raciones</h3>
+                    <p>
+                        Si la receta tiene el número de raciones indicado, en la ficha puedes
+                        cambiar "Para cuántas" y las cantidades se recalculan al momento. Es
+                        solo para ver la receta ajustada: no cambia lo guardado, y siempre
+                        parte de las cantidades originales, nunca de una ya ajustada antes.
+                    </p>
+                </section>
+
+                <section>
+                    <h3>Importar una receta</h3>
+                    <p>
+                        Dos formas de rellenar el formulario sin escribir a mano, ambas desde
+                        "Nueva receta". Ninguna crea la receta directamente: el resultado queda
+                        en el formulario para que lo revises y solo se guarda cuando tú pulses
+                        "Crear receta".
+                    </p>
+                    <ul>
+                        <li><strong>Desde un enlace</strong> — pega la dirección de una página
+                            con una receta y se rellena con lo que esa página publique.</li>
+                        <li><strong>Desde una foto</strong> — una foto de un libro, de una
+                            receta escrita a mano o una captura; el texto se reconoce en el
+                            servidor y no se guarda la foto en sí, solo se usa para rellenar el
+                            formulario. El reconocimiento no es perfecto: revisa siempre el
+                            resultado.</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h3>Imprimir y exportar</h3>
+                    <p>
+                        Cada ficha tiene un botón de imprimir con una vista pensada para papel,
+                        sin fotos. Desde "Mi cuenta", "Descargar mis datos" te da un archivo con
+                        todo lo tuyo, recetas y fotos incluidas.
+                    </p>
+                </section>
+
+                <section>
+                    <h3>Denunciar</h3>
+                    <p>
+                        Si una receta pública de otro usuario incumple las normas, puedes
+                        denunciarla desde su ficha. La receta sigue siendo del autor: denunciar
+                        puede hacer que se despublique, nunca que se borre.
+                    </p>
+                </section>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private ElementReference _dialogo;
+    private bool _abierta;
+    private bool _enfocada;
+
+    private void Abrir()
+    {
+        _abierta = true;
+        _enfocada = false;
+    }
+
+    private void Cerrar() => _abierta = false;
+
+    protected override async Task OnAfterRenderAsync(bool primeraVez)
+    {
+        if (_abierta && !_enfocada)
+        {
+            _enfocada = true;
+            await _dialogo.FocusAsync();
+        }
+    }
+
+    private void AlPulsarTecla(KeyboardEventArgs argumentos)
+    {
+        if (argumentos.Key == "Escape")
+        {
+            Cerrar();
+        }
+    }
+}

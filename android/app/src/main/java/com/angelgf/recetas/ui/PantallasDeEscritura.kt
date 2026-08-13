@@ -1,5 +1,7 @@
 package com.angelgf.recetas.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +34,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -140,6 +143,8 @@ fun PantallaDeFormulario(
             // machacaría lo que el usuario ya tiene escrito.
             if (recetaId == null) {
                 ImportarDesdeUrl(estado, modelo)
+                Spacer(Modifier.height(16.dp))
+                ImportarDesdeFoto(estado, modelo)
                 Spacer(Modifier.height(16.dp))
                 HorizontalDivider()
                 Spacer(Modifier.height(16.dp))
@@ -324,6 +329,43 @@ private fun ImportarDesdeUrl(estado: EstadoDeLaApp, modelo: AppViewModel) {
         Spacer(Modifier.height(8.dp))
         Text(
             "Importado de $it. Revísalo antes de guardar.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/**
+ * Importar desde una foto (041/044): mismo selector de imágenes que ya usa
+ * la aplicación para subir una foto a una receta existente, aquí local al
+ * composable porque no necesita sobrevivir a un cambio de pantalla.
+ */
+@Composable
+private fun ImportarDesdeFoto(estado: EstadoDeLaApp, modelo: AppViewModel) {
+    val contexto = LocalContext.current
+
+    val selector = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            // Se lee el flujo directamente, sin copiar antes a un archivo
+            // temporal. El tope de tamaño lo pone el servidor.
+            val bytes = contexto.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            if (bytes != null) modelo.importarDesdeFoto(bytes)
+        }
+    }
+
+    Text("¿Tienes una foto de la receta, de un libro o escrita a mano?", fontWeight = FontWeight.SemiBold)
+    Spacer(Modifier.height(8.dp))
+
+    OutlinedButton(
+        onClick = { selector.launch("image/*") },
+        enabled = !estado.cargando
+    ) { Text(if (estado.cargando) "…" else "Elegir foto") }
+
+    if (estado.importadoDeFoto) {
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Texto reconocido en la foto. El OCR se equivoca a veces: revisa " +
+                "los ingredientes y los pasos antes de guardar.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

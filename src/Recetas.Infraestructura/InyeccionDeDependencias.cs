@@ -5,6 +5,7 @@ using Recetas.Dominio.Puertos;
 using Recetas.Infraestructura.Correo;
 using Recetas.Infraestructura.Fotos;
 using Recetas.Infraestructura.Importacion;
+using Recetas.Infraestructura.Ocr;
 using Recetas.Infraestructura.Persistencia;
 using Recetas.Infraestructura.Seguridad;
 using Recetas.Infraestructura.Sugerencias;
@@ -52,6 +53,12 @@ public static class InyeccionDeDependencias
 
         servicios.Configure<OpcionesDeImportacion>(configuracion.GetSection(OpcionesDeImportacion.Seccion));
         servicios.AddSingleton<IDescargadorDePaginas, DescargadorDePaginasSeguro>();
+
+        // Singleton porque cargar el modelo es lo caro; se hace una vez. Sin
+        // interruptor de "servicio real": a diferencia de Brevo o del gestor de
+        // sugerencias, el motor no habla con ningún tercero, así que no hay nada
+        // que una máquina de desarrollo deba evitar activar por accidente.
+        servicios.AddSingleton<IReconocedorDeTextoEnImagen, ReconocedorDeTextoPaddleOcr>();
 
         AnadirOpcionesDeJwt(servicios, configuracion);
         AnadirCorreo(servicios, configuracion);

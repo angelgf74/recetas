@@ -142,7 +142,12 @@ data class RespuestaDeImportacion(
     val elaboracion: String,
     val raciones: Int? = null,
     val ingredientes: List<LineaDeIngredientePeticion> = emptyList(),
-    val origen: String,
+
+    /**
+     * `null` cuando la importación viene de una foto (041/044): no hay
+     * ninguna URL de la que salga la receta.
+     */
+    val origen: String? = null,
 
     /**
      * La foto de la receta, ya descargada y sin metadatos por el servidor (027), o

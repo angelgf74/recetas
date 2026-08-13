@@ -400,4 +400,53 @@ class ClienteDeApiTests {
         assertTrue(ruta, ruta.endsWith("/yo/sesiones/cerrar"))
         assertEquals("POST", metodo)
     }
+
+    // ------------------------------------------- Importar desde foto (041/044)
+
+    @Test
+    fun `importar desde foto manda los bytes a la ruta correcta`() = runTest {
+        var ruta = ""
+        var cuerpo = ByteArray(0)
+
+        val motor = MockEngine { peticion ->
+            ruta = peticion.url.encodedPath
+            cuerpo = peticion.body.toByteArray()
+            respond(
+                """{"nombre":"Fabada","elaboracion":"Cocer.","ingredientes":[]}""",
+                HttpStatusCode.OK,
+                jsonHeaders
+            )
+        }
+
+        val api = ClienteDeApi("https://api.test/", SesionEnMemoria("t"), motor)
+        val enviados = byteArrayOf(1, 2, 3)
+        val resultado = api.importarDesdeFoto(enviados)
+
+        assertTrue(resultado is Resultado.Correcto)
+        assertTrue(ruta, ruta.endsWith("/recetas/importaciones/foto"))
+        assertTrue(cuerpo.contentEquals(enviados))
+    }
+
+    /**
+     * El servidor no manda `origen` cuando la importación viene de una foto:
+     * no hay ninguna URL de la que salga. Si el campo dejara de ser nulable
+     * en el contrato, esto revienta con una excepción de deserialización en
+     * vez de devolver un resultado.
+     */
+    @Test
+    fun `importar desde foto sin origen en la respuesta no revienta`() = runTest {
+        val motor = MockEngine {
+            respond(
+                """{"nombre":"Fabada","elaboracion":"Cocer.","ingredientes":[]}""",
+                HttpStatusCode.OK,
+                jsonHeaders
+            )
+        }
+
+        val api = ClienteDeApi("https://api.test/", SesionEnMemoria("t"), motor)
+        val resultado = api.importarDesdeFoto(byteArrayOf(1))
+
+        assertTrue(resultado is Resultado.Correcto)
+        assertNull((resultado as Resultado.Correcto).valor.origen)
+    }
 }

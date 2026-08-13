@@ -40,6 +40,12 @@ public static class RecetasEndpoints
         grupo.MapPost("/importaciones", ImportarAsync)
             .RequireRateLimiting(LimitesDePeticiones.Importacion);
 
+        // Cuerpo binario puro, como la subida de fotos (009): no mezcla JSON y
+        // archivo en la misma ruta que /importaciones.
+        grupo.MapPost("/importaciones/foto", ImportarDesdeFotoAsync)
+            .RequireRateLimiting(LimitesDePeticiones.ImportacionDeFoto)
+            .DisableAntiforgery();
+
         grupo.MapGet("/{id:guid}", ObtenerAsync);
         grupo.MapPut("/{id:guid}", ActualizarAsync);
         grupo.MapDelete("/{id:guid}", BorrarAsync);
@@ -371,6 +377,63 @@ public static class RecetasEndpoints
             // un escáner de la red del servidor manejado desde fuera.
             _ => Results.Json(
                 new RespuestaDeError("No se ha podido abrir esa página. Comprueba la dirección."),
+                statusCode: StatusCodes.Status502BadGateway)
+        };
+    }
+
+    /// <summary>
+    /// Reconoce (OCR) el texto de una foto de receta y devuelve un borrador
+    /// (041). Misma disciplina que <see cref="ImportarAsync"/>: no guarda nada,
+    /// y tampoco la foto en sí, que solo se usa para extraer texto.
+    /// </summary>
+    private static async Task<IResult> ImportarDesdeFotoAsync(
+        HttpRequest peticion,
+        ClaimsPrincipal usuario,
+        ImportarRecetaDesdeFoto casoDeUso,
+        IOptions<OpcionesDeFotos> opcionesDeFotos,
+        CancellationToken cancelacion)
+    {
+        if (!usuario.TryObtenerId(out _))
+        {
+            return Results.Unauthorized();
+        }
+
+        var (resultado, receta) = await casoDeUso.EjecutarAsync(
+            peticion.Body, opcionesDeFotos.Value.TamanoMaximoEnBytes, cancelacion);
+
+        return resultado switch
+        {
+            ResultadoDeImportacionDeFoto.Correcto when receta is not null =>
+                Results.Ok(new RespuestaDeImportacion(
+                    receta.Nombre,
+                    receta.Elaboracion,
+                    receta.Raciones,
+                    receta.Ingredientes
+                        .Select(linea => new LineaDeIngredientePeticion(
+                            linea.Nombre, linea.Cantidad, linea.Unidad.ToString()))
+                        .ToList(),
+                    null)),
+
+            ResultadoDeImportacionDeFoto.FormatoNoValido =>
+                Results.BadRequest(new RespuestaDeError(
+                    "El archivo no es una imagen JPEG, PNG o WebP.")),
+
+            ResultadoDeImportacionDeFoto.DemasiadoGrande =>
+                Results.Json(
+                    new RespuestaDeError(
+                        $"La foto supera el máximo de {opcionesDeFotos.Value.TamanoMaximoEnBytes / (1024 * 1024)} MB."),
+                    statusCode: StatusCodes.Status413PayloadTooLarge),
+
+            ResultadoDeImportacionDeFoto.SinReceta =>
+                Results.Json(
+                    new RespuestaDeError(
+                        "No hemos reconocido ninguna receta en esa foto. Tendrás que copiarla a mano."),
+                    statusCode: StatusCodes.Status422UnprocessableEntity),
+
+            // Un único mensaje para cualquier fallo del motor de OCR, mismo
+            // criterio que el 502 de ImportarAsync con una URL.
+            _ => Results.Json(
+                new RespuestaDeError("No se ha podido leer el texto de la foto. Inténtalo de nuevo."),
                 statusCode: StatusCodes.Status502BadGateway)
         };
     }

@@ -16,9 +16,10 @@ public sealed class PeticionDeImportacion
 /// pinta en el formulario y es el envío del usuario lo que la crea.
 /// </summary>
 /// <param name="Origen">
-/// Dirección final de la que salió el texto, redirecciones ya seguidas. Se devuelve
-/// para que la interfaz pueda decir de dónde viene lo que el usuario está a punto
-/// de guardar.
+/// Dirección final de la que salió el texto, redirecciones ya seguidas, o
+/// <c>null</c> cuando el borrador no viene de una URL (041, importar desde una
+/// foto). Se devuelve para que la interfaz pueda decir de dónde viene lo que el
+/// usuario está a punto de guardar.
 /// </param>
 /// <param name="Imagen">
 /// La foto de la receta, ya descargada y sin metadatos, o <c>null</c> si la
@@ -31,5 +32,5 @@ public sealed record RespuestaDeImportacion(
     string Elaboracion,
     int? Raciones,
     IReadOnlyCollection<LineaDeIngredientePeticion> Ingredientes,
-    string Origen,
+    string? Origen,
     byte[]? Imagen = null);

@@ -290,6 +290,29 @@ a {
     text-decoration: none;
 }
 
+/* Botón de ayuda (043) ------------------------------------------------------
+   Siempre en la cabecera, con sesión o sin ella, así que no puede vivir en
+   `.navegacion`. Icono + texto, sin subrayado —el icono ya lo distingue de
+   un enlace de texto suelto—. */
+
+.enlace-ayuda {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--espacio-1);
+    height: var(--altura-tactil);
+    padding: 0;
+    font: inherit;
+    font-size: var(--texto-pequeno);
+    color: var(--color-texto);
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.enlace-ayuda:hover {
+    color: var(--color-acento);
+}
+
 /* Navegación de la cabecera -------------------------------------------------
    Cinco enlaces no caben en línea en un móvil estrecho. Por debajo de 40rem
    —el mismo corte que ya separaba el padding de `.contenido`— la navegación
@@ -303,7 +326,6 @@ a {
     justify-content: center;
     width: var(--altura-tactil);
     height: var(--altura-tactil);
-    margin-left: auto;
     padding: 0;
     color: var(--color-texto);
     background: none;
@@ -358,7 +380,6 @@ a {
         align-items: center;
         position: static;
         gap: var(--espacio-4);
-        margin-left: auto;
         padding: 0;
         background: none;
         border: 0;
@@ -816,6 +837,83 @@ a {
     .visor-imagen {
         gap: var(--espacio-1);
     }
+}
+
+/* Ayuda (043) --------------------------------------------------------------
+   Mismo patrón de superposición que `.visor`, pero con tarjeta clara: aquí
+   hay párrafos largos que leer, no una foto sobre fondo oscuro.
+
+   Nombres con prefijo `superposicion-`, no `.ayuda`: esa clase ya la usan por
+   toda la aplicación los párrafos de texto de ayuda bajo un campo
+   (`<p class="ayuda">`) y un overlay de página entera con ese nombre los
+   convertía a todos en una capa fija que tapaba la pantalla — justo el fallo
+   que reportó el usuario nada más entrar a una ficha. */
+
+.superposicion-ayuda {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--espacio-3);
+    background-color: rgb(0 0 0 / 60%);
+}
+
+.superposicion-ayuda:focus {
+    outline: none;
+}
+
+.superposicion-ayuda-contenido {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 40rem;
+    max-height: 85vh;
+    background-color: var(--color-superficie);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+}
+
+.superposicion-ayuda-barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 auto;
+    gap: var(--espacio-3);
+    padding: var(--espacio-3) var(--espacio-4);
+    border-bottom: 1px solid var(--color-borde);
+}
+
+.superposicion-ayuda-barra h2 {
+    margin: 0;
+    font-size: var(--texto-base);
+}
+
+/* Cabecera y botón de cerrar fijos; solo el texto hace scroll, para no
+   perder de vista cómo cerrar en un modal largo. */
+.superposicion-ayuda-cuerpo {
+    flex: 1 1 auto;
+    padding: var(--espacio-4);
+    overflow-y: auto;
+}
+
+.superposicion-ayuda-cuerpo section + section {
+    margin-top: var(--espacio-5);
+}
+
+.superposicion-ayuda-cuerpo h3 {
+    margin: 0 0 var(--espacio-2);
+    font-size: var(--texto-base);
+}
+
+.superposicion-ayuda-cuerpo p,
+.superposicion-ayuda-cuerpo ul {
+    margin: 0 0 var(--espacio-2);
+}
+
+.superposicion-ayuda-cuerpo ul {
+    padding-left: var(--espacio-4);
 }
 
 /* Acciones ---------------------------------------------------------------- */
