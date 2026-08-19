@@ -401,7 +401,7 @@ a {
 }
 
 .lista-de-recetas li + li {
-    margin-top: var(--espacio-2);
+    margin-top: var(--espacio-3);
 }
 
 .lista-de-recetas a {
@@ -414,6 +414,7 @@ a {
     background-color: var(--color-superficie);
     border: 1px solid var(--color-borde);
     border-radius: var(--radio);
+    transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
 /* Ocupa lo que sobra: sin esto, un nombre largo empujaría a la miniatura. */
@@ -425,6 +426,38 @@ a {
 .lista-de-recetas a:hover,
 .lista-de-recetas a:focus-visible {
     border-color: var(--color-acento);
+    box-shadow: var(--sombra);
+    transform: translateY(-1px);
+}
+
+/* Tiempo de preparación, con el reloj para que se distinga del tipo de plato
+   sin depender solo del "·" para separarlos. */
+.meta-tiempo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.meta-tiempo .icono {
+    width: 0.9rem;
+    height: 0.9rem;
+}
+
+/* Flecha de entrada: discreta hasta que el ratón o el foco la piden, para no
+   añadir ruido visual a una fila que ya tiene bastante. */
+.lista-de-recetas .flecha {
+    flex: 0 0 auto;
+    display: flex;
+    color: var(--color-texto-tenue);
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.lista-de-recetas a:hover .flecha,
+.lista-de-recetas a:focus-visible .flecha {
+    opacity: 1;
+    transform: translateX(0);
 }
 
 .lista-de-recetas .nombre {
@@ -626,8 +659,8 @@ a {
  */
 .foto-miniatura {
     flex: 0 0 auto;
-    width: 4.5rem;
-    height: 4.5rem;
+    width: 5.5rem;
+    height: 5.5rem;
 
     /* Recorta para llenar el cuadro sin deformar la foto. El recorte es solo de
        la miniatura; el archivo guardado conserva su proporción entera. */
@@ -651,8 +684,8 @@ a {
 
 /* El icono viene con el tamaño de los botones, que en este hueco se pierde. */
 .foto-sin-portada .icono {
-    width: 2rem;
-    height: 2rem;
+    width: 2.25rem;
+    height: 2.25rem;
 }
 
 .fotos figcaption {

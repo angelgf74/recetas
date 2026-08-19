@@ -96,10 +96,13 @@
                             <span class="datos">
                                 <span class="nombre">@receta.Nombre</span>
                                 <span class="meta">
-                                    @TextosDeEnumerado.DeTipo(receta.TipoDePlato)
+                                    <span>@TextosDeEnumerado.DeTipo(receta.TipoDePlato)</span>
                                     @if (receta.TiempoDePreparacion is { } minutos)
                                     {
-                                        @($" · {minutos} min")
+                                        <span class="meta-tiempo">
+                                            <Icono Nombre="reloj" />
+                                            @minutos min
+                                        </span>
                                     }
                                     @if (!receta.EsMia)
                                     {
@@ -118,6 +121,9 @@
                                             : $"Te faltan {faltan} de {receta.IngredientesTotales}")
                                     </span>
                                 }
+                            </span>
+                            <span class="flecha" aria-hidden="true">
+                                <Icono Nombre="siguiente" />
                             </span>
                         </a>
                     </li>

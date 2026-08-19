@@ -43,12 +43,22 @@
                         <span class="datos">
                             <span class="nombre">@receta.Nombre</span>
                             <span class="meta">
-                                @TextosDeEnumerado.DeTipo(receta.TipoDePlato)
+                                <span>@TextosDeEnumerado.DeTipo(receta.TipoDePlato)</span>
+                                @if (receta.TiempoDePreparacion is { } minutos)
+                                {
+                                    <span class="meta-tiempo">
+                                        <Icono Nombre="reloj" />
+                                        @minutos min
+                                    </span>
+                                }
                                 @if (receta.Visibilidad == "Publica")
                                 {
                                     <span class="marca marca-publica">Publicada</span>
                                 }
                             </span>
+                        </span>
+                        <span class="flecha" aria-hidden="true">
+                            <Icono Nombre="siguiente" />
                         </span>
                     </a>
                 </li>
