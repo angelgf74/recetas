@@ -15,6 +15,17 @@
     <PackageReference Include="Microsoft.Extensions.Hosting.Systemd" Version="10.0.10" />
   </ItemGroup>
 
+  <!--
+    La configuración local no viaja al servidor (045). appsettings.Development.json
+    lleva la clave JWT y la contraseña de la base de desarrollo: en producción no
+    se cargaría, pero un secreto no debe salir de la máquina por si acaso. La
+    plantilla tampoco pinta nada allí; la configuración real va en /etc/recetas.
+  -->
+  <ItemGroup>
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+    <Content Update="appsettings.Example.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>

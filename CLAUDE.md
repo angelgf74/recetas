@@ -135,6 +135,7 @@ Cosas que muerden si se ignoran:
 - **Los `.sh` deben ir con LF.** Con CRLF, Linux lee el shebang como `bash\r` y responde "no such file or directory", que no menciona los finales de línea.
 - **El servicio corre como `webapps`** porque PostgreSQL usa autenticación `peer` sobre el socket Unix: con otro usuario la conexión se rechaza aunque la cadena sea correcta.
 - **La URL de la API en la web se reescribe al empaquetar**, no por variable de entorno: Blazor WASM es estático y no tiene arranque en servidor.
+- **`appsettings.Development.json` y la plantilla `Example` no se publican** (`CopyToPublishDirectory="Never"` en `Recetas.Api.csproj`, 045): `dotnet publish` copia todos los `appsettings*.json`, y la configuración local viajaba al servidor en cada release.
 
 ## Tests de arquitectura
 

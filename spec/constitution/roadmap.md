@@ -97,6 +97,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
 44. **[044 · Android: importar desde foto y ayuda](../features/044-android-foto-y-ayuda/spec.md)** — cierra los dos huecos de paridad que dejaron la 041 y la 043 sin llegar a Android, mismo espíritu que la 040 con la 019/037. Importar desde foto reutiliza el selector de imágenes que ya usaba subir una foto a una receta existente y el mismo endpoint que la web, `POST /recetas/importaciones/foto`; ayuda es un `AlertDialog` de Material3 con el mismo contenido que `Ayuda.razor`, colgado de un botón nuevo en `Barra` junto a Nueva/Buscar/Favoritas/Ajustes. Sin cámara en vivo —el selector reutilizado tampoco la ofrece— y sin ayuda en las pantallas previas a iniciar sesión, que no comparten `Barra`. De paso corrige un contrato que habría reventado en cuanto se usara: `RespuestaDeImportacion.origen` era no nulable en Android, y el servidor no manda ese campo cuando la importación viene de una foto.
 
+45. **[045 · No publicar la configuración local](../features/045-no-publicar-configuracion-local/spec.md)** — `dotnet publish` copiaba todos los `appsettings*.json`, así que el `appsettings.Development.json` de quien despliega (clave JWT y contraseña de la base de desarrollo, sin la de Brevo) viajaba al servidor en cada release, legible por cualquier usuario. Excluido en `Recetas.Api.csproj` con `CopyToPublishDirectory="Never"`, junto a la plantilla `Example`, y retiradas a mano las copias de las cinco releases. Producción nunca lo cargó. Detectado al portar el despliegue a Jornal.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._
