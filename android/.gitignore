@@ -9,7 +9,13 @@ captures/
 
 # Credenciales de firma. Quien tenga esto puede publicar actualizaciones de la
 # aplicación en nombre del autor, así que no entra en el repositorio ni aunque
-# el repositorio sea privado.
+# el repositorio sea privado. Ya no hacen falta: el almacén está en
+# ~/.google-play/keystores y su contraseña en el Administrador de credenciales.
 keystore.properties
+build.json
+release-signing.properties
 *.jks
 *.keystore
+
+# Salida de gplay compilar (AAB y APK firmados)
+/release/

@@ -137,6 +137,23 @@ Cosas que muerden si se ignoran:
 - **La URL de la API en la web se reescribe al empaquetar**, no por variable de entorno: Blazor WASM es estático y no tiene arranque en servidor.
 - **`appsettings.Development.json` y la plantilla `Example` no se publican** (`CopyToPublishDirectory="Never"` en `Recetas.Api.csproj`, 045): `dotnet publish` copia todos los `appsettings*.json`, y la configuración local viajaba al servidor en cada release.
 
+## Publicar en Google Play
+
+Igual en todos los proyectos Android, con `gplay` (skill `google-play`), desde `android/`:
+
+    gplay version --parche        # o --menor, --mayor, x.y.z
+    gplay compilar                # AAB firmado y verificado en release/
+    gplay subir --canal internal  # ensayo; con --publicar, de verdad
+
+La firma la hace `gplay compilar`. El keystore está en `~/.google-play/keystores/` y su
+contraseña en el Administrador de credenciales de Windows. En el proyecto no hay
+contraseñas ni scripts de firma. La configuración está en `android/playstore/gplay.json`,
+las notas en `android/playstore/listing/<idioma>/changelogs/<versionCode>.txt`, la ficha en
+`android/playstore/listing/` (`gplay ficha descargar` / `publicar`) y su material de trabajo
+(textos de la ficha, capturas, gráficos y la guía `publicar.md`) en `android/playstore/fuentes/`.
+
+Antes de subir, probar el APK de publicación en un teléfono (R8): `gplay compilar --apk --instalar`.
+
 ## Tests de arquitectura
 
 `tests/Recetas.Arquitectura.Tests` vigila la regla de dependencias con **dos enfoques que se complementan**, y hay que mantener los dos:

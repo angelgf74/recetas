@@ -1,0 +1,7 @@
+Novedad: importa una receta a partir de una foto —de un libro, escrita a
+mano o una captura—. El texto se reconoce automáticamente y rellena el
+formulario para que lo revises antes de guardar.
+
+También hay una sección de Ayuda dentro de la aplicación, con una guía de
+todo lo que puedes hacer: recetario, búsqueda, ajustar raciones, importar,
+imprimir y descargar tus datos.

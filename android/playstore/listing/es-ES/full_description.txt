@@ -1,0 +1,59 @@
+Recetas es un recetario personal en la nube. Guarda tus recetas, encuéntralas
+cuando las necesitas y tenlas a mano mientras cocinas.
+
+Nació de un problema concreto: las recetas acaban repartidas entre libretas,
+capturas de pantalla y enlaces guardados, y justo cuando quieres una no aparece.
+
+QUÉ PUEDES HACER
+
+• Guarda tus recetas con ingredientes, pasos y fotos.
+• Búscalas por nombre o por ingredientes, combinando criterios: sirve para
+  decidir qué hacer con lo que te queda en la nevera.
+• Ajusta las cantidades a los comensales que seas. No es una multiplicación
+  seca: redondea a cantidades que se puedan medir de verdad en una cocina.
+• Importa una receta pegando la dirección de una página web. Se rellena el
+  formulario y tú revisas antes de guardar.
+• Lee la receta con la pantalla encendida: no se apaga sola mientras cocinas,
+  así no tienes que desbloquear el móvil con las manos llenas de harina.
+
+TUS RECETAS SON TUYAS
+
+Toda receta nace privada y solo la ves tú. Compartirla es una decisión explícita
+y reversible, y solo la hace visible para otras personas registradas en Recetas,
+nunca para internet abierto ni para buscadores.
+
+Cuando compartes una receta, los demás ven su contenido, nunca tu correo.
+
+PENSADO PARA LA COCINA
+
+Pocas pantallas, texto legible y sin florituras. Lo importante es encontrar la
+receta correcta y poder leerla con las manos ocupadas.
+
+PRIVACIDAD
+
+• Para tener cuenta solo se pide un correo y una contraseña. Nada más.
+• Sin analítica de uso ni cookies de seguimiento.
+• Las fotos se limpian de metadatos al subirlas: las coordenadas GPS que tu
+  móvil incrusta en cada foto —normalmente las de tu casa— se borran antes de
+  guardar nada.
+• Tus recetas y tus fotos están en un servidor en España.
+• Puedes borrar tu cuenta entera desde Ajustes, en el momento y sin pedir
+  permiso a nadie.
+
+PUBLICIDAD
+
+La aplicación muestra anuncios al pie del recetario y de la búsqueda. No hay
+anuncios mientras lees una receta, que es la pantalla que se usa cocinando, ni
+anuncios a pantalla completa en ninguna parte.
+
+La primera vez te preguntamos si aceptas la publicidad personalizada. Puedes
+decir que no, y cambiar de opinión cuando quieras desde Ajustes: la aplicación
+hace exactamente lo mismo en ambos casos.
+
+HACE FALTA CUENTA
+
+Recetas es una comunidad cerrada: no hay acceso anónimo a ningún contenido. La
+cuenta se crea gratis desde la propia aplicación y requiere verificar tu correo.
+
+También puedes usar Recetas desde el navegador, con la misma cuenta, en
+recetas.angelgf.com.es

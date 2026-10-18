@@ -31,6 +31,9 @@ que no se hablan. `dotnet build` no compila esto, y `gradlew` no compila aquello
 .\gradlew.bat installDebug    # compila e instala en el dispositivo conectado
 ```
 
+La compilación de publicación (AAB o APK firmados) la hace `gplay compilar`: ver
+«Publicar en Google Play» en el CLAUDE.md de la raíz y `playstore/fuentes/publicar.md`.
+
 ## Apuntar a la API local
 
 **Por defecto, incluso en depuración, la aplicación apunta a producción**
@@ -107,14 +110,9 @@ El enlace del correo del alta y del restablecimiento abre la aplicación en luga
 del navegador. Lo autoriza `/.well-known/assetlinks.json`, publicado en la web con
 la huella del certificado de **depuración**.
 
-**Al firmar para publicar hay que añadir la huella del certificado de publicación
-a ese archivo**, o los enlaces dejarán de abrir la aplicación descargada de Google
-Play. Para obtenerla:
-
-```powershell
-& "$env:ProgramFiles\Android\Android Studio\jbr\bin\keytool.exe" `
-    -list -v -keystore RUTA_DEL_ALMACEN -alias EL_ALIAS
-```
+**Para la aplicación descargada de Google Play hace falta además la huella del
+certificado con el que Play refirma**, no la de la clave de subida. Ya está
+añadida y comprobada: ver el apartado 6 de `playstore/fuentes/publicar.md`.
 
 **AdMob está integrado en el código** (feature 013), pero **todavía no sale ningún
 anuncio**: falta crear el mensaje de consentimiento del RGPD en la consola. Ver

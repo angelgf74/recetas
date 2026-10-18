@@ -143,9 +143,11 @@ hecho.
 
 ## 5. ~~Firmar la aplicación~~ · HECHO
 
-El almacén está en `C:/Desarrollo/Proyectos/keystores/recetas-release.jks`, las
-credenciales en `android/keystore.properties` (fuera de git) y el paquete
-firmado se genera con `gradlew bundleRelease`.
+La firma la pone `gplay compilar`, igual que en el resto de aplicaciones (ver
+«Publicar en Google Play» en el CLAUDE.md de la raíz). El almacén está en
+`~/.google-play/keystores/recetas-release.jks` y su contraseña en el
+Administrador de credenciales de Windows: en el proyecto no hay credenciales.
+El paquete sale firmado y verificado en `android/release/`.
 
 **Comprobado el 6 de agosto de 2026** instalando la compilación de publicación
 en un teléfono real: iniciar sesión, recetario con miniaturas, ficha con foto,
@@ -157,59 +159,16 @@ moría al arrancar, sin haber emitido una sola advertencia al compilar. Está
 arreglado en `proguard-rules.pro`. **Repetir la prueba después de tocar
 dependencias o reglas de ProGuard.**
 
-Lo que sigue se conserva por si hay que rehacer el almacén.
+**Por qué importa el almacén:** es la clave de subida. Play solo acepta paquetes
+firmados con ella; si se pierde, con la firma de aplicaciones de Play se puede
+pedir a Google otra, pero tarda días y mientras tanto no se puede publicar. Hay
+copia en `OneDrive\Apli\Android\keystores\`.
 
-**Por qué:** Play solo acepta un AAB firmado, y **la firma es para siempre**: si
-pierdes el almacén de claves, no puedes volver a actualizar la aplicación nunca
-más.
-
-**Crear el almacén** (una sola vez, guárdalo donde no se pierda y **fuera del
-repositorio**):
+**Generar el AAB**, firmado y verificado (comprueba también la huella):
 
 ```powershell
-& "$env:ProgramFiles\Android\Android Studio\jbr\bin\keytool.exe" `
-    -genkeypair -v `
-    -keystore C:\ruta\segura\recetas-release.jks `
-    -keyalg RSA -keysize 2048 -validity 10000 `
-    -alias recetas
+gplay compilar
 ```
-
-**Configurar Gradle.** El `signingConfig` ya está cableado: solo falta crear
-`android/keystore.properties` (ignorado por git) con estas cuatro líneas.
-
-```
-storeFile=C:/ruta/segura/recetas-release.jks
-storePassword=…
-keyAlias=recetas
-keyPassword=…
-```
-
-Las barras van hacia delante (`/`) incluso en Windows: en un archivo de
-propiedades de Java, `\` es un carácter de escape y una ruta con `\r` o `\n`
-dentro se lee mal.
-
-**No mandes las contraseñas por el chat**: quedarían escritas en el historial de
-la conversación. Ponlas tú en el archivo.
-
-**Generar el AAB:**
-
-```powershell
-.\gradlew.bat bundleRelease
-```
-
-Sale en `app/build/outputs/bundle/release/app-release.aab`. Sin
-`keystore.properties` el paquete se genera igual pero **sin firmar**, y avisa al
-empaquetar.
-
-**Comprobar que va firmado** antes de subirlo:
-
-```powershell
-& "$env:ProgramFiles\Android\Android Studio\jbr\bin\jarsigner.exe" -verify `
-    app\build\outputs\bundle\release\app-release.aab
-```
-
-`jar verified` es lo que hay que ver. `no manifest` significa que salió sin
-firma.
 
 ### Probar el paquete de publicación antes de subirlo · IMPORTANTE
 
@@ -220,10 +179,10 @@ pero **que compile no demuestra que funcionen**. El fallo típico aparece en
 ejecución, al leer la primera respuesta de la API, y no se reproduce en
 depuración.
 
-Instálalo y ábrelo antes de subir nada:
+Instálalo y ábrelo antes de subir nada (APK de publicación, firmado, por cable):
 
 ```powershell
-.\gradlew.bat installRelease
+gplay compilar --apk --instalar
 ```
 
 Comprueba al menos: iniciar sesión, ver el recetario, abrir una receta y buscar.
@@ -263,12 +222,13 @@ Lo que sigue se conserva por si hay que rehacerlo.
 **Por qué:** la aplicación descargada de Play tiene otra firma que la compilada
 en casa, y con la huella equivocada **los enlaces dejan de abrirla**.
 
-**La huella del certificado con el que se firma hoy** ya está sacada. Se lee del
-propio paquete, sin necesidad de la contraseña del almacén:
+**La huella del certificado con el que se firma hoy** ya está sacada. La muestra
+`gplay firma comprobar`, y se lee también del propio paquete, sin necesidad de la
+contraseña del almacén:
 
 ```powershell
 & "$env:ProgramFiles\Android\Android Studio\jbr\bin\keytool.exe" `
-    -printcert -jarfile app\build\outputs\bundle\release\app-release.aab
+    -printcert -jarfile release\<el .aab>
 ```
 
 ```
