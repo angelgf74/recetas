@@ -48,6 +48,12 @@ sola a la anterior. Se conservan 5 releases.
   `appsettings.Development.json` del paquete).
 - La API se publica para `linux-x64`: el paquete lleva solo las librerías nativas de Linux de
   PaddleOCR y OpenCV, no las de Windows.
+- **ImageSharp necesita la licencia de `sixlabors.lic`** (Community, gratuita), en la raíz y
+  apuntada desde `Directory.Build.props`. Sin ella, desde ImageSharp 3.2.0 la compilación en
+  Release falla (`No Six Labors license found`), y con ella el CI y `srv subir`; en Debug solo
+  avisa. **Caduca el 2027-11-15** y solo se renueva en sus últimos 90 días (desde el 2027-08-17),
+  en https://licensing.sixlabors.com/. Six Labors permite subirla a un repo público. No viaja en
+  el paquete.
 
 ## Configuración de producción: `srv secreto`
 

@@ -1,0 +1,15 @@
+<Project>
+  <!--
+    Licencia Community de Six Labors (gratuita, para proyectos con el código publicado).
+    Desde ImageSharp 3.2.0 la compilación en Release falla sin ella, y con ella el CI y
+    `srv subir`. El paquete solo busca `sixlabors.lic` dentro de la carpeta de cada
+    proyecto, así que se le indica la de la raíz: una sola copia para
+    Recetas.Infraestructura y herramientas/graficos-de-play.
+
+    Caduca el 2027-11-15 y solo se renueva en sus últimos 90 días (desde el 2027-08-17),
+    en https://licensing.sixlabors.com/. Six Labors permite subirla a un repo público.
+  -->
+  <PropertyGroup>
+    <SixLaborsLicenseFile>$(MSBuildThisFileDirectory)sixlabors.lic</SixLaborsLicenseFile>
+  </PropertyGroup>
+</Project>

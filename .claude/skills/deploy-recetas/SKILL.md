@@ -18,6 +18,7 @@ Cloudflare → cloudflared → nginx `:80` → Kestrel `127.0.0.1:54009`. Web en
 - **La web toma la URL de la API de `wwwroot/appsettings.Production.json`**: Blazor WASM es estático y no lee variables de entorno. Es la única excepción a la regla de `.gitignore` que deja fuera los `appsettings.Production.json`.
 - **El nginx propio lleva el puerto 54009 escrito** y la política de seguridad de contenido. Si cambia `api.puerto` en `srv.json`, cambia también allí. La plantilla de srv no lleva la CSP: no quitar `nginx` de `srv.json`.
 - **srv compila desde el disco** y solo exige que git no vea cambios: un fichero ignorado que el build recoja viajaría al servidor sin estar en git.
+- **La compilación en Release necesita `sixlabors.lic`** (licencia Community de ImageSharp, en la raíz, apuntada desde `Directory.Build.props`). Si `srv subir` o el CI fallan con `No Six Labors license found`, ha caducado o falta: caduca el 2027-11-15 y se renueva en https://licensing.sixlabors.com/ desde el 2027-08-17.
 - **Los `.sh` de `deploy/` van con LF**, nunca CRLF: con CRLF, Linux lee el shebang como `bash\r` y responde "no such file or directory".
 
 ## Antes de publicar
