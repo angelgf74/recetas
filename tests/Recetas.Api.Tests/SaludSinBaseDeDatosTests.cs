@@ -50,7 +50,7 @@ public class SaludSinBaseDeDatosTests
         Assert.False(cuerpo.Almacenamiento);
     }
 
-    private sealed class ApiSinBaseDeDatos : WebApplicationFactory<Program>
+    private class ApiSinBaseDeDatos : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder constructor)
         {
@@ -58,6 +58,13 @@ public class SaludSinBaseDeDatosTests
             constructor.UseSetting(
                 "ConnectionStrings:Recetas",
                 "Host=127.0.0.1;Port=1;Database=inexistente;Username=nadie;Password=nada;Timeout=1;Command Timeout=1");
+
+            // Sin clave la API no arranca. Clave solo de test, la misma que
+            // ApiConPostgresFixture: no puede depender del appsettings.Development.json
+            // local, que no está en git (en el CI no existe).
+            constructor.UseSetting(
+                "Jwt:ClaveDeFirma",
+                "clave-de-pruebas-suficientemente-larga-para-hmac-sha256");
         }
     }
 
@@ -66,13 +73,11 @@ public class SaludSinBaseDeDatosTests
     /// comprueba es que el <b>almacenamiento</b> se marca como fallido por su
     /// cuenta, con un umbral de espacio libre que ningún disco puede cumplir.
     /// </summary>
-    private sealed class ApiSinDiscoDeFotos : WebApplicationFactory<Program>
+    private sealed class ApiSinDiscoDeFotos : ApiSinBaseDeDatos
     {
         protected override void ConfigureWebHost(IWebHostBuilder constructor)
         {
-            constructor.UseSetting(
-                "ConnectionStrings:Recetas",
-                "Host=127.0.0.1;Port=1;Database=inexistente;Username=nadie;Password=nada;Timeout=1;Command Timeout=1");
+            base.ConfigureWebHost(constructor);
 
             // Un exabyte libre: no existe tal disco.
             constructor.UseSetting("Fotos:MinimoDeEspacioLibreEnMb", "1099511627776");
