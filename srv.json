@@ -1,0 +1,19 @@
+{
+  "app": "recetas",
+  "web": { "blazor": "src/Recetas.Web", "dominio": "recetas.angelgf.com.es" },
+  "api": {
+    "dotnet": "src/Recetas.Api",
+    "dominio": "recetas-api.angelgf.com.es",
+    "salud": "/salud",
+    "puerto": 54009,
+    "tamanoMaximo": "10m"
+  },
+  "migraciones": {
+    "proyecto": "src/Recetas.Infraestructura",
+    "inicio": "src/Recetas.Api",
+    "conexion": "ConnectionStrings__Recetas"
+  },
+  "basedatos": "recetas",
+  "datos": ["fotos"],
+  "nginx": "deploy/nginx-recetas.conf"
+}

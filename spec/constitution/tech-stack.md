@@ -82,7 +82,7 @@ _Creada en la feature 001._
 - `src/Recetas.Web/` — cliente Blazor WebAssembly. Consume `Recetas.Contratos`. Los tokens de estilo viven en `wwwroot/css/tokens.css`, y en `wwwroot/` están también las páginas estáticas que Play exige.
 - `android/` — aplicación Kotlin. **Proyecto Gradle independiente**, con su propio `README.md`: no entra en `Recetas.slnx` ni en `dotnet build`.
 - `tests/` — un proyecto de test por capa; los de integración levantan PostgreSQL con Testcontainers. `Recetas.Arquitectura.Tests` vigila la regla de dependencias con **dos enfoques que se complementan**: uno inspecciona el ensamblado compilado y otro lee los `.csproj`, porque el primero no ve un paquete declarado y todavía sin usar. **Al añadir un proyecto a la solución hay que extender los dos.**
-- `deploy/` — todo el despliegue, versionado: `publish.ps1` (local), `remote-activate.sh` (viaja dentro del paquete), `backup-ficheros.sh` (copia de las fotos), `nginx/recetas`, `systemd/recetas-api.service` y el `README.md` con los pasos que exigen `sudo`.
+- `srv.json` y `deploy/` — el despliegue, con `srv`: `srv.json` (web, API, migraciones, base y dato `fotos`), `deploy/nginx-recetas.conf` (el sitio de nginx propio, con la política de seguridad de contenido), `deploy/backup-ficheros.sh` (copia de las fotos) y `deploy/README.md` (publicar, configuración de producción y copias).
 
 
 **Regla de dependencias:** las flechas apuntan siempre hacia dentro. `Api` → `Aplicacion` → `Dominio`; `Infraestructura` → `Dominio` (implementa sus puertos). El dominio no apunta a nadie.
@@ -101,7 +101,7 @@ _Verificados con la feature 001. La solución es `Recetas.slnx` (formato de .NET
 - `dotnet build -c Release` — compila para producción.
 - `dotnet ef migrations add <Nombre> --project src/Recetas.Infraestructura --startup-project src/Recetas.Api` — crea una migración.
 - `dotnet ef database update --project src/Recetas.Infraestructura --startup-project src/Recetas.Api` — aplica las migraciones pendientes.
-- `./deploy/publish.ps1` — compila, empaqueta y despliega en el servidor. `-SoloEmpaquetar` para revisar el paquete sin subirlo. Ver `deploy/README.md`.
+- `srv subir` — ensayo de publicación: compila, empaqueta y dice qué cambia; `srv subir --publicar` publica (migra y espera a `/salud`). `srv volver`, `srv estado` y `srv logs api`. Ver `deploy/README.md`.
 
 _Los comandos de `dotnet ef` necesitan `ASPNETCORE_ENVIRONMENT=Development` para encontrar la cadena de conexión local._
 

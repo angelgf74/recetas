@@ -5,8 +5,8 @@
 # llegó al commit (016) y un endpoint sin botón llegó a producción (015).
 #
 # No despliega nada. Desplegar sigue siendo un acto deliberado con
-# `deploy/publish.ps1`, que además exige el árbol de trabajo limpio para que la
-# release sea reproducible desde git.
+# `srv subir --publicar`, que además exige el árbol de trabajo limpio para que la
+# release salga de un commit.
 
 name: Verificar
 

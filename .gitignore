@@ -11,6 +11,9 @@ artifacts/
 appsettings.Development.json
 appsettings.Production.json
 appsettings.Local.json
+# Excepción: la configuración de producción de la web no lleva secretos (la descarga
+# cualquier navegador) y srv la publica desde git.
+!/src/Recetas.Web/wwwroot/appsettings.Production.json
 .env
 .env.*
 !.env.example
@@ -40,3 +43,7 @@ artifacts/
 ## Sistema operativo
 Thumbs.db
 .DS_Store
+
+## Ficheros locales de Angel
+Imgs/
+PLAN-GOOGLE-PLAY-2027.md

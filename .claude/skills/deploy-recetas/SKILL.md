@@ -1,27 +1,25 @@
 ---
 name: deploy-recetas
-description: Cadena de despliegue de Recetas (Cloudflare, nginx, Kestrel) y sus trampas de fichero conocidas. Usar al tocar deploy/publish.ps1, deploy/*.sh, deploy/nginx, deploy/systemd, o al diagnosticar por que algo funciona en local y no en produccion.
+description: Cadena de despliegue de Recetas con srv (Cloudflare, nginx, Kestrel) y sus trampas conocidas. Usar al tocar srv.json, deploy/nginx-recetas.conf, deploy/*.sh, la configuración de producción, o al diagnosticar por qué algo funciona en local y no en producción.
 ---
 
 # Despliegue de Recetas
 
-`./deploy/publish.ps1` compila, empaqueta y activa en `agfserver-angel`. Detalle completo y pasos previos con `sudo` en `deploy/README.md` — leerlo antes de tocar el proceso de despliegue en sí, esto es un resumen de lo que muerde si se ignora.
+Se publica con `srv` (skill `servidor`), desde la raíz del repo: `srv subir` (ensayo) y `srv subir --publicar`. `srv.json` dice qué se publica; detalle en `deploy/README.md`. Publicar toca producción: no se lanza `--publicar` sin que el usuario lo pida para ese commit.
 
 ## Cadena
 
-Cloudflare → cloudflared → nginx `:80` → Kestrel `127.0.0.1:54009`. Web en `https://recetas.angelgf.com.es`, API en `https://recetas-api.angelgf.com.es`.
+Cloudflare → cloudflared → nginx `:80` → Kestrel `127.0.0.1:54009`. Web en `https://recetas.angelgf.com.es`, API en `https://recetas-api.angelgf.com.es`. La unidad `recetas-api.service` la genera `srv configurar`; el sitio de nginx es `deploy/nginx-recetas.conf`, copiado tal cual.
 
-## Trampas de codificación de fichero (silenciosas, no salen en el diff normal)
+## Cosas que muerden
 
-- **`publish.ps1` debe guardarse en UTF-8 con BOM.** PowerShell 5.1 lee un `.ps1` sin BOM como ANSI; un carácter multibyte puede convertirse en una comilla tipográfica que rompe el análisis del script. `.gitattributes` lo fija — si un editor lo vuelve a guardar sin BOM, vuelve a romperse sin avisar hasta ejecutarlo.
-- **Los `.sh` de `deploy/` deben ir con LF, nunca CRLF.** Con CRLF, Linux lee el shebang como `bash\r` y responde "no such file or directory", un error que no menciona en absoluto los finales de línea — fácil de perseguir por el sitio equivocado.
+- **La configuración de producción de la API son variables de entorno** en `/etc/recetas/app.env`, que pone Angel con `srv secreto <NOMBRE>`. Nunca se leen ni se muestran sus valores; para saber cuáles hay, `srv secreto --nombres`. Un valor que falta no siempre impide arrancar: sin `Correo__UsarBrevo` el correo se simula, sin `Cors__Origenes__0` la web no puede llamar a la API y sin `Fotos__Directorio` la API no arranca (intenta crear `fotos/` en su carpeta, que es de solo lectura).
+- **El servicio corre como `webapps`**: PostgreSQL usa autenticación `peer` sobre el socket Unix, y con otro usuario del sistema la conexión se rechaza aunque la cadena sea correcta — el error parece de credenciales pero es de usuario del sistema operativo.
+- **La web toma la URL de la API de `wwwroot/appsettings.Production.json`**: Blazor WASM es estático y no lee variables de entorno. Es la única excepción a la regla de `.gitignore` que deja fuera los `appsettings.Production.json`.
+- **El nginx propio lleva el puerto 54009 escrito** y la política de seguridad de contenido. Si cambia `api.puerto` en `srv.json`, cambia también allí. La plantilla de srv no lleva la CSP: no quitar `nginx` de `srv.json`.
+- **srv compila desde el disco** y solo exige que git no vea cambios: un fichero ignorado que el build recoja viajaría al servidor sin estar en git.
+- **Los `.sh` de `deploy/` van con LF**, nunca CRLF: con CRLF, Linux lee el shebang como `bash\r` y responde "no such file or directory".
 
-## Otras cosas que muerden
+## Antes de publicar
 
-- **El servicio corre como usuario `webapps`**, no como el usuario que despliega. Es porque PostgreSQL usa autenticación `peer` sobre el socket Unix: con otro usuario del sistema, la conexión se rechaza aunque la cadena de conexión sea correcta — el error parece de credenciales pero es de usuario del sistema operativo.
-- **La URL de la API en la web se reescribe al empaquetar, no por variable de entorno.** Blazor WASM es estático y no tiene arranque en servidor que lea configuración en tiempo de ejecución.
-- **`publish.ps1` exige árbol de trabajo limpio** para que la release sea reproducible desde git — el deploy etiqueta releases con el SHA del árbol de trabajo (ver memoria "Commits directos en main": no hay ramas de feature en este repo).
-
-## Antes de desplegar
-
-Usa `/deploy-check` para verificar árbol limpio, BOM de `publish.ps1` y finales de línea de los `.sh` sin ejecutar el despliegue real. `publish.ps1` en sí es una acción sensible (toca producción) — no ejecutarlo sin que el usuario lo pida explícitamente.
+`/deploy-check` comprueba árbol limpio, finales de línea y el ensayo de `srv subir`, sin publicar.

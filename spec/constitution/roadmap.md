@@ -152,8 +152,8 @@ buenas prácticas en abstracto._
 - ~~**Integración continua.**~~ **Hecha.** `.github/workflows/verificar.yml`, en
   cada empujón y en cada solicitud de cambios: la solución .NET —con la suite
   entera, porque el runner trae Docker— y la aplicación Android en depuración.
-  **No despliega nada**: desplegar sigue siendo deliberado con `publish.ps1`, que
-  además exige el árbol limpio para que la release sea reproducible desde git.
+  **No despliega nada**: desplegar sigue siendo deliberado con `srv subir --publicar`
+  (antes `publish.ps1`), que exige el árbol limpio para que la release salga de un commit.
 
 - ~~**Comprobar que el límite de peticiones distingue a los usuarios.**~~
   **Comprobado el 9 de agosto de 2026 contra producción, y funciona.** Se agotó

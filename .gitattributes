@@ -6,9 +6,8 @@
 # un error que no menciona en absoluto los finales de línea.
 *.sh text eol=lf
 
-# Ficheros de configuración que consume Linux.
-deploy/nginx/* text eol=lf
-deploy/systemd/* text eol=lf
+# Ficheros de configuración que consume Linux: el sitio de nginx que srv copia tal cual.
+deploy/*.conf text eol=lf
 
 # Los flujos de trabajo se ejecutan en runners Linux, y sus bloques `run:` son
 # scripts de shell: con CRLF fallan igual que un .sh. `text=auto` ya lo

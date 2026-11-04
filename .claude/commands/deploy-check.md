@@ -1,14 +1,15 @@
 ---
-description: Comprueba las trampas conocidas de despliegue antes de publish.ps1
+description: Comprueba las trampas conocidas de despliegue antes de srv subir --publicar
 ---
 
-Vas a hacer un diagnóstico previo a un despliegue, **sin ejecutar `deploy/publish.ps1`**: esa acción es sensible (toca el servidor en producción) y necesita confirmación explícita del usuario aparte de este chequeo.
+Vas a hacer un diagnóstico previo a una publicación, **sin publicar**: `srv subir --publicar` toca el servidor en producción y necesita confirmación explícita del usuario aparte de este chequeo.
 
 Comprueba, en este orden, y reporta cada uno como OK o problema:
 
-1. **Árbol limpio**: `git status`. `publish.ps1` exige árbol limpio para que la release sea reproducible desde git — si hay cambios sin commitear, avisa.
-2. **`deploy/publish.ps1` en UTF-8 con BOM**: PowerShell 5.1 lee un `.ps1` sin BOM como ANSI y un carácter multibyte puede volverse una comilla tipográfica que rompe el script. Comprueba los primeros bytes del fichero (BOM `EF BB BF`) y contrasta con `.gitattributes`, que debería fijarlo.
-3. **Finales de línea LF en los `.sh`** de `deploy/` (`backup-ficheros.sh`, `remote-activate.sh`): con CRLF, Linux lee el shebang como `bash\r` y falla con un error que no menciona los finales de línea. Comprueba con `git ls-files --eol` o inspeccionando bytes.
-4. **Rama y commit**: confirma que se va a desplegar lo que el usuario cree que se va a desplegar (`git log -1`).
+1. **Árbol limpio**: `git status`. srv no publica con cambios sin commit (tampoco con ficheros sin seguimiento): si los hay, avisa.
+2. **Finales de línea LF en los `.sh`** de `deploy/` (`backup-ficheros.sh`) y en `deploy/nginx-recetas.conf`: comprueba con `git ls-files --eol`.
+3. **Puerto coherente**: el `api.puerto` de `srv.json` y el `proxy_pass` de `deploy/nginx-recetas.conf` son el mismo.
+4. **Ensayo**: `srv subir` (sin `--publicar`). Resume commit, release, tamaño del paquete, qué cambia frente a lo publicado y si hay migraciones.
+5. **Rama y commit**: confirma que se va a publicar lo que el usuario cree (`git log -1`).
 
-Al final, resume en una lista qué está OK y qué hay que arreglar antes de desplegar. No propongas ni ejecutes el propio `publish.ps1`.
+Al final, resume en una lista qué está OK y qué hay que arreglar antes de publicar. No ejecutes `srv subir --publicar`.

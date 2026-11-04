@@ -78,7 +78,7 @@ No es una red social (sin comentarios, valoraciones ni seguidores), ni planifica
 
 ## Arquitectura
 
-Todo en C#/.NET 10 sobre un servidor de red local, expuesto vía túnel Cloudflare, despliegue por SSH.
+Todo en C#/.NET 10 sobre un servidor de red local, expuesto vía túnel Cloudflare, publicado con `srv`.
 
 - **API REST** — arquitectura hexagonal, EF Core, PostgreSQL, JWT. Fotos en el disco del servidor, nunca en la BD. Correo transaccional por la API HTTP de **Brevo**, tras el puerto `IEnviadorDeCorreo` (en desarrollo y tests se sustituye por un adaptador que no envía nada real).
 - **Web** — Blazor WebAssembly. Cliente estático que consume la API por HTTP; sin reglas de negocio. CSS propio con tokens en variables y estilo aislado por componente: sin framework CSS ni biblioteca de componentes.
@@ -125,17 +125,27 @@ Lista completa, incluidas migraciones de EF, en la sección "Comandos" de `tech-
 
 ## Despliegue
 
-`./deploy/publish.ps1` compila, empaqueta y activa en `agfserver-angel`. Detalle y pasos previos con `sudo` en `deploy/README.md`.
+Con `srv` (skill `servidor`), desde la raíz del repo: `srv.json` publica la web Blazor en `https://recetas.angelgf.com.es` y la API en `https://recetas-api.angelgf.com.es` (salud `/salud`, puerto 54009), con la base `recetas`, las migraciones por bundle de EF y el dato `fotos`. Detalle en `deploy/README.md`.
 
-Cadena: Cloudflare → cloudflared → nginx :80 → Kestrel `127.0.0.1:54009`. Web en `https://recetas.angelgf.com.es`, API en `https://recetas-api.angelgf.com.es`.
+```
+srv estado                 # release activa y salud
+srv subir                  # ensayo; srv subir --publicar para publicar (migra y espera a /salud)
+srv volver                 # vuelve a la release anterior (con ensayo)
+srv logs api               # journal de recetas-api
+srv secreto --nombres      # nombres de la configuración de producción, nunca valores
+```
+
+Cadena: Cloudflare → cloudflared → nginx :80 → Kestrel `127.0.0.1:54009`.
 
 Cosas que muerden si se ignoran:
 
-- **`publish.ps1` debe guardarse como UTF-8 con BOM.** PowerShell 5.1 lee un `.ps1` sin BOM como ANSI, y un carácter multibyte puede convertirse en una comilla tipográfica que rompe el análisis del script. `.gitattributes` lo fija.
-- **Los `.sh` deben ir con LF.** Con CRLF, Linux lee el shebang como `bash\r` y responde "no such file or directory", que no menciona los finales de línea.
+- **La configuración de producción de la API son variables de entorno** en `/etc/recetas/app.env`, que pone Angel con `srv secreto <NOMBRE>` (lista en `deploy/README.md`). Nunca se leen ni se muestran sus valores.
+- **El sitio de nginx es propio** (`deploy/nginx-recetas.conf`, `nginx` en `srv.json`) por la política de seguridad de contenido: la plantilla de srv no la lleva. Lleva el puerto 54009 escrito: si cambia `api.puerto`, cambian los dos.
 - **El servicio corre como `webapps`** porque PostgreSQL usa autenticación `peer` sobre el socket Unix: con otro usuario la conexión se rechaza aunque la cadena sea correcta.
-- **La URL de la API en la web se reescribe al empaquetar**, no por variable de entorno: Blazor WASM es estático y no tiene arranque en servidor.
+- **La web toma la URL de la API de `wwwroot/appsettings.Production.json`**, no de una variable de entorno: Blazor WASM es estático y no tiene arranque en servidor. Es la única excepción a la regla de `.gitignore` que deja fuera los `appsettings.Production.json`.
 - **`appsettings.Development.json` y la plantilla `Example` no se publican** (`CopyToPublishDirectory="Never"` en `Recetas.Api.csproj`, 045): `dotnet publish` copia todos los `appsettings*.json`, y la configuración local viajaba al servidor en cada release.
+- **srv no publica con cambios sin commit**, y compila desde el disco: un fichero ignorado que el build recoja (un `appsettings.Production.json` de la API, por ejemplo) viajaría al servidor sin estar en git.
+- **Los `.sh` deben ir con LF.** Con CRLF, Linux lee el shebang como `bash\r` y responde "no such file or directory", que no menciona los finales de línea.
 
 ## Publicar en Google Play
 
