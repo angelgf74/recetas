@@ -9,6 +9,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.angelgf.recetas.datos.Anuncios
+import com.angelgf.recetas.datos.CopiaDePruebas
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
@@ -41,7 +42,9 @@ fun BannerDeAnuncios(idDelBloque: String, habilitado: Boolean, modifier: Modifie
         modifier = modifier.fillMaxWidth(),
         factory = { ctx ->
             AdView(ctx).apply {
-                adUnitId = idDelBloque
+                // Una copia instalada por USB pide el bloque de prueba aunque la
+                // compilación lleve el real (046).
+                adUnitId = CopiaDePruebas.bloqueQueSePide(ctx, idDelBloque)
 
                 // Adaptable en línea, no AdSize.BANNER.
                 //
