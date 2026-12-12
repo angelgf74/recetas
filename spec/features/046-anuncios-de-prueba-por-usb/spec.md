@@ -15,7 +15,7 @@ Una copia de publicación de la app Android instalada por USB (`gplay compilar -
 - [x] Con un instalador vacío, nulo o `com.android.shell` (el de `adb`), el bloque que se pide es el de prueba de Google, sea cual sea el de la compilación.
 - [x] Con cualquier otro instalador (`com.android.vending`, otra tienda) se pide el bloque de la compilación, sin cambios.
 - [x] Si no se puede leer el instalador, se pide el bloque de la compilación: ante la duda, anuncios reales, para que un fallo aquí no deje sin ingresos a la copia de Play.
-- [ ] La decisión queda en el registro (`adb logcat -s Anuncios`) con el instalador leído.
+- [x] La decisión queda en el registro (`adb logcat -s Anuncios`) con el instalador leído.
 - [x] `gradlew test` en verde, con tests de la decisión.
 - [x] No cambia nada en la API, en la web ni en `Recetas.Contratos`.
 

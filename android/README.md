@@ -114,9 +114,8 @@ la huella del certificado de **depuración**.
 certificado con el que Play refirma**, no la de la clave de subida. Ya está
 añadida y comprobada: ver el apartado 6 de `playstore/fuentes/publicar.md`.
 
-**AdMob está integrado en el código** (feature 013), pero **todavía no sale ningún
-anuncio**: falta crear el mensaje de consentimiento del RGPD en la consola. Ver
-más abajo.
+**AdMob está integrado en el código** (feature 013) y el mensaje de consentimiento
+del RGPD ya existe en la consola. Ver más abajo.
 
 ## AdMob
 
@@ -156,17 +155,14 @@ Por eso hay dos defensas, a propósito:
 Si vas a probar en un teléfono propio, añade su identificador a esa lista: sale en
 el logcat la primera vez que se pide un anuncio.
 
-### Lo que bloquea que salgan anuncios
+### El mensaje de consentimiento
 
-Hoy no sale ninguno. UMP responde:
-
-```
-no form(s) configured for the input app ID
-```
-
-Falta crear el mensaje de consentimiento en **AdMob → Privacidad y mensajes →
-Reglamentos europeos → Crear**. Hasta entonces el código no pide anuncios, que es
-el comportamiento correcto.
+Hasta que se creó, UMP respondía `no form(s) configured for the input app ID` y el
+código no pedía anuncios. El mensaje se crea en **AdMob → Privacidad y mensajes →
+Reglamentos europeos**. El 2026-12-12 el formulario salió en un teléfono y, tras
+responderlo, el recetario pidió y enseñó el banner (el de prueba: era una copia sin
+instalador, ver la 046). Que la copia de Play sirva anuncios reales no se ha
+comprobado en un teléfono.
 
 ### Lo demás que falta
 
