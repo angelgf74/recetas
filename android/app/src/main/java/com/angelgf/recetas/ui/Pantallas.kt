@@ -3,6 +3,7 @@ package com.angelgf.recetas.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -793,31 +794,60 @@ fun Barra(titulo: String, modelo: AppViewModel, atras: (() -> Unit)? = null) {
         AyudaDialog(alCerrar = { ayudaAbierta = false })
     }
 
-    Row(
+    if (atras != null) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = atras) { Text("‹ Volver") }
+
+            Text(
+                titulo,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp)
+            )
+        }
+
+        return
+    }
+
+    // Sin «‹ Volver» es la cabecera del recetario, la única con cinco acciones. En
+    // una sola fila los botones se miden antes que el título y lo dejaban en «..»
+    // (047): el título va en su línea y las acciones debajo.
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        if (atras != null) {
-            TextButton(onClick = atras) { Text("‹ Volver") }
-        }
-
         Text(
             titulo,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 8.dp)
+            modifier = Modifier.padding(horizontal = 8.dp)
         )
 
-        if (atras == null) {
-            // Relleno reducido: con cuatro botones (021 sumó "Favoritas"), el
-            // relleno por defecto de TextButton dejaba el título sin sitio.
+        // Si la pantalla es tan estrecha que las cinco no caben, la fila se desplaza
+        // en vez de cortar la última; con sitio de sobra, se reparten por el ancho.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Relleno reducido: con el relleno por defecto de TextButton las cinco
+            // acciones no caben en la línea ni en un teléfono de 390 dp.
             val relleno = PaddingValues(horizontal = 6.dp, vertical = 8.dp)
 
             TextButton(onClick = { modelo.irACrearReceta() }, contentPadding = relleno) { Text("Nueva") }
