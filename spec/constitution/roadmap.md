@@ -99,6 +99,8 @@ _Orden y estado de las features. Cada entrada apunta a su carpeta en `features/`
 
 45. **[045 · No publicar la configuración local](../features/045-no-publicar-configuracion-local/spec.md)** — `dotnet publish` copiaba todos los `appsettings*.json`, así que el `appsettings.Development.json` de quien despliega (clave JWT y contraseña de la base de desarrollo, sin la de Brevo) viajaba al servidor en cada release, legible por cualquier usuario. Excluido en `Recetas.Api.csproj` con `CopyToPublishDirectory="Never"`, junto a la plantilla `Example`, y retiradas a mano las copias de las cinco releases. Producción nunca lo cargó. Detectado al portar el despliegue a Jornal.
 
+47. **[047 · Android: el título del recetario se ve entero](../features/047-titulo-del-recetario-visible/spec.md)** — la cabecera del recetario ponía el título y las acciones en una sola fila, y en una `Row` los botones se miden antes: con la quinta acción («Ayuda», 044) al título le quedaban unos 20 dp y salía como «..» en la primera pantalla que se ve al entrar. Ahora el título va en su línea y las cinco acciones debajo, repartidas por el ancho y con desplazamiento horizontal si no caben (pasa por debajo de unos 350 dp). Se descartó un menú de desbordamiento: tres acciones y el título siguen sin caber en 360 dp, y escondería Ajustes, por donde se llega a las opciones de privacidad de los anuncios. Las cabeceras con «‹ Volver» no cambian. Visto en un teléfono real el 2026-12-12 y comprobado en él el 13, también en estrecho. La 046 sigue abierta a la espera de la versión que lleve las dos.
+
 ## Siguiente 🔜
 
 _Las siete features del plan inicial están hechas. Lo siguiente sale del backlog._
