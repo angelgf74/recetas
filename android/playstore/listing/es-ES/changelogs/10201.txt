@@ -1,0 +1,3 @@
+Corregido: en la pantalla principal el título «Mi recetario» no se veía. Ahora
+sale entero, con las acciones (Nueva, Buscar, Favoritas, Ajustes y Ayuda) justo
+debajo.
