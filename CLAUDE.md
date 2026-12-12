@@ -162,7 +162,7 @@ las notas en `android/playstore/listing/<idioma>/changelogs/<versionCode>.txt`, 
 `android/playstore/listing/` (`gplay ficha descargar` / `publicar`) y su material de trabajo
 (textos de la ficha, capturas, gráficos y la guía `publicar.md`) en `android/playstore/fuentes/`.
 
-Antes de subir, probar el APK de publicación en un teléfono (R8): `gplay compilar --apk --instalar`.
+Antes de subir, probar el APK de publicación en un teléfono (R8): `gplay compilar --apk --instalar`. Esa copia no tiene instalador registrado y pide anuncios de prueba de Google (`CopiaDePruebas`, 046; `adb logcat -s Anuncios` enseña «Instalador: …»). La instalada desde Play, también la de prueba interna, lleva anuncios reales: ahí no se tocan.
 
 ## Tests de arquitectura
 
