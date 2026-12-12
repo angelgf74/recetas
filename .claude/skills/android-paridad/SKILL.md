@@ -20,4 +20,4 @@ Cuando se añade una feature nueva a la web o a la API, comprobar si Android nec
 
 ## Publicidad
 
-Llevará AdMob, **única monetización del producto y solo en esa superficie** — la web y la API no la conocen ni la mencionan en el contrato. Todavía no está integrada; si se toca, revisar primero `tech-stack.md`: cualquier campo relacionado con publicidad en el contrato compartido (`Recetas.Contratos`) rompería esa separación a propósito mantenida.
+Lleva AdMob desde la 013 (banner al pie del recetario y de la búsqueda, ninguno en la ficha; consentimiento con UMP), **única monetización del producto y solo en esa superficie** — la web y la API no la conocen ni la mencionan en el contrato. Una copia sin instalador (USB/adb) pide el bloque de prueba de Google (`CopiaDePruebas`, 046). Lo que falta en la consola de AdMob está en `android/README.md`. Si se toca, revisar primero `tech-stack.md`: cualquier campo relacionado con publicidad en el contrato compartido (`Recetas.Contratos`) rompería esa separación a propósito mantenida.
