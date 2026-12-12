@@ -38,8 +38,8 @@ android {
         // esquema común de todas las aplicaciones: versionName MAYOR.MENOR.PARCHE y
         // versionCode = MAYOR·10000 + MENOR·100 + PARCHE. La 1.2 (6) es la última
         // con el contador antiguo.
-        versionCode = 6
-        versionName = "1.2"
+        versionCode = 10201
+        versionName = "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
