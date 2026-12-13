@@ -1,6 +1,6 @@
 # 046 · Anuncios de prueba en la copia instalada por USB
 
-**Estado:** en curso
+**Estado:** implementado ✅
 
 ## Qué hace
 
