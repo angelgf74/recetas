@@ -142,38 +142,35 @@ imprimir y descargar tus datos.
 | --- | --- | --- | --- |
 | Icono | `graficos/icono-512.png` | 512×512 | Listo |
 | Gráfico destacado | `graficos/destacado-1024x500.png` | 1024×500 | Listo |
-| Captura 1 · Recetario | `capturas/1-recetario.png` | 1220×2440 | Listo |
-| Captura 2 · Ficha con foto | `capturas/2-ficha.png` | 1220×2440 | Listo |
-| Captura 3 · Búsqueda | `capturas/3-busqueda.png` | 1220×2440 | Listo |
-| Captura 4 · Nueva receta | `capturas/4-nueva-receta.png` | 1220×2440 | Listo |
+| Captura 1 · Recetario | `1.png` | 1080×2160 | Listo |
+| Captura 2 · Ficha | `2.png` | 1080×2160 | Listo |
+| Captura 3 · Ajustar raciones | `3.png` | 1080×2160 | Listo |
+| Captura 4 · Búsqueda por ingredientes | `4.png` | 1080×2160 | Listo |
+| Captura 5 · Nueva receta (importar) | `5.png` | 1080×2160 | Listo |
+| Captura 6 · Favoritas | `6.png` | 1080×2160 | Listo |
+
+Las capturas están en `../listing/es-ES/images/phoneScreenshots/`, que es de donde las
+publica `gplay ficha publicar`.
 
 El icono y el gráfico destacado se generan con el programa que hay en
 `herramientas/graficos-de-play/`, a partir de la misma figura que el favicon de la
 web, para que la tienda, el lanzador y el sitio no parezcan tres productos
 distintos.
 
-> **Las capturas no llevan el banner de anuncios.** Se hicieron antes de la 013 y
-> en un teléfono con un bloqueador de DNS que impide cargarlos. Play no exige que
-> aparezcan —los anuncios se declaran aparte—, pero si algún día se rehacen, hay
-> que decidir si se enseñan: una captura con el anuncio de prueba de Google
-> ("This is a 320x50 test ad") sería peor que ninguna.
+> **Las capturas no llevan el banner de anuncios.** Play no exige que aparezca —los
+> anuncios se declaran aparte— y en la compilación de depuración saldría el anuncio
+> de prueba de Google, que en una ficha es peor que ninguno. Se capturan con el
+> emulador sin Internet, así que el anuncio no carga y el banner no ocupa sitio.
 
-### Cómo se hicieron, por si hay que rehacerlas
+### Cómo se hacen
 
-Capturadas en un teléfono real (Redmi Note 13 Pro, 1220×2712) con una cuenta que
-tiene recetas y fotos de verdad:
+Con los programas de `capturas/generar/` (pasos en su `LEEME.md`): una cuenta de
+demostración en la API local, la compilación de depuración en un emulador y un
+montaje con titular a 1080×2160, la proporción 2:1 que Play admite como máximo.
 
-```powershell
-adb exec-out screencap -p > captura.png
-```
-
-**Y después recortadas a 1220×2440.** El motivo importa: Play admite una relación
-de aspecto **máxima de 2:1**, y la pantalla nativa del teléfono es 2,22:1, así que
-las capturas sin tocar se rechazan. El recorte quita 90 píxeles de arriba y el
-resto por abajo, lo que de paso elimina la barra de estado y la de navegación.
-
-Si se rehacen en otro dispositivo, comprobar siempre esa proporción antes de
-subirlas.
+Las recetas son las de `datos/recetas-de-ejemplo.json` y las fotos son de Wikimedia
+Commons, todas CC0 o de dominio público. Las capturas anteriores (2026-11) enseñaban
+una cuenta real con fotos importadas de webs ajenas: se retiraron por eso.
 
 ---
 

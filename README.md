@@ -7,10 +7,10 @@ necesitas y tenlas a mano mientras cocinas.
 **Android:** [en Google Play](https://play.google.com/store/apps/details?id=com.angelgf.recetas)
 
 <p>
-  <img src="android/playstore/fuentes/capturas/1-recetario.png" width="200" alt="Recetario con miniaturas" />
-  <img src="android/playstore/fuentes/capturas/2-ficha.png" width="200" alt="Ficha de una receta" />
-  <img src="android/playstore/fuentes/capturas/3-busqueda.png" width="200" alt="Búsqueda por nombre e ingredientes" />
-  <img src="android/playstore/fuentes/capturas/4-nueva-receta.png" width="200" alt="Formulario de nueva receta" />
+  <img src="android/playstore/listing/es-ES/images/phoneScreenshots/1.png" width="200" alt="Recetario con miniaturas" />
+  <img src="android/playstore/listing/es-ES/images/phoneScreenshots/2.png" width="200" alt="Ficha de una receta" />
+  <img src="android/playstore/listing/es-ES/images/phoneScreenshots/4.png" width="200" alt="Búsqueda por ingredientes" />
+  <img src="android/playstore/listing/es-ES/images/phoneScreenshots/5.png" width="200" alt="Formulario de nueva receta, con importación desde una web o una foto" />
 </p>
 
 ## Qué hace

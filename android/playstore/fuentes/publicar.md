@@ -121,13 +121,13 @@ actividades de tratamiento.
 
 ## 3. ~~Capturas de pantalla de verdad~~ · HECHO
 
-Las cuatro capturas de `capturas/` están hechas en un teléfono real con recetas y
-fotos de verdad, y recortadas a 1220×2440.
+Las seis capturas de `../listing/es-ES/images/phoneScreenshots/` se generan con los
+programas de `capturas/generar/` (pasos en su `LEEME.md`): cuenta de demostración
+en la API local, emulador y montaje con titular a 1080×2160.
 
-**Si alguna vez se rehacen, cuidado con la proporción:** Play admite como máximo
-**2:1**, y la pantalla nativa de un móvil moderno suele ser más alargada (2,22:1
-en el Redmi con el que se hicieron). Sin recortar, Play las rechaza. El detalle
-está en `ficha.md`.
+**Cuidado con la proporción si se cambia el montaje:** Play admite como máximo
+**2:1**, y la pantalla nativa de un móvil moderno suele ser más alargada. Una
+captura sin recortar se rechaza. El detalle está en `ficha.md`.
 
 ---
 
