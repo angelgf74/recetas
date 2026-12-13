@@ -80,19 +80,35 @@ public class ConsultarSaludTests
     public async Task Comprobaciones_SeLanzanEnParalelo()
     {
         // Encadenadas, una sonda con la base lenta y el disco lento tardaría la
-        // suma de las dos, y las sondas tienen tiempo de espera. Cada doble
-        // tarda 200 ms: en serie serían 400 y aquí se exige bastante menos.
-        var casoDeUso = new ConsultarSalud(
-            new ComprobadorLento(TimeSpan.FromMilliseconds(200)),
-            new ComprobadorDeFotosLento(TimeSpan.FromMilliseconds(200)));
+        // suma de las dos, y las sondas tienen tiempo de espera. Aquí ninguna
+        // comprobación termina hasta que el test la suelta: si las dos llegan
+        // a estar en marcha a la vez, es que no se espera a una para lanzar la
+        // otra. Sin cronómetro a propósito: medir el tiempo real fallaba en un
+        // ejecutor de CI cargado aunque el código estuviera bien.
+        var baseDeDatos = new ComprobadorRetenido();
+        var almacenamiento = new ComprobadorRetenido();
+        var casoDeUso = new ConsultarSalud(baseDeDatos, almacenamiento);
 
-        var cronometro = System.Diagnostics.Stopwatch.StartNew();
-        await casoDeUso.EjecutarAsync();
-        cronometro.Stop();
+        var ejecucion = casoDeUso.EjecutarAsync();
+        try
+        {
+            // El plazo solo se agota si están encadenadas: la segunda no
+            // arrancaría nunca, porque la primera sigue retenida.
+            var lasDosEnMarcha = Task.WhenAll(baseDeDatos.EnMarcha, almacenamiento.EnMarcha);
+            var plazo = Task.Delay(TimeSpan.FromSeconds(5));
 
-        Assert.True(
-            cronometro.ElapsedMilliseconds < 350,
-            $"Las comprobaciones parecen encadenadas: tardaron {cronometro.ElapsedMilliseconds} ms.");
+            Assert.True(
+                await Task.WhenAny(lasDosEnMarcha, plazo) == lasDosEnMarcha,
+                "Las comprobaciones parecen encadenadas: una no arranca hasta que termina la otra.");
+        }
+        finally
+        {
+            baseDeDatos.Soltar();
+            almacenamiento.Soltar();
+        }
+
+        var estado = await ejecucion;
+        Assert.True(estado.EsCorrecto);
     }
 
     // ------------------------------------------------------------- Auxiliares
@@ -121,21 +137,31 @@ public class ConsultarSaludTests
             throw new IOException("Fallo simulado al comprobar el disco.");
     }
 
-    private sealed class ComprobadorLento(TimeSpan espera) : IComprobadorDeAlmacen
+    /// <summary>
+    /// Avisa de que la comprobación ha arrancado y no responde hasta que el
+    /// test la suelta. Vale para los dos puertos: lo que se prueba es el orden
+    /// en que se lanzan, no qué comprueba cada uno.
+    /// </summary>
+    private sealed class ComprobadorRetenido : IComprobadorDeAlmacen, IComprobadorDeAlmacenDeFotos
     {
-        public async Task<bool> RespondeAsync(CancellationToken cancelacion = default)
-        {
-            await Task.Delay(espera, cancelacion);
-            return true;
-        }
-    }
+        private readonly TaskCompletionSource enMarcha =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    private sealed class ComprobadorDeFotosLento(TimeSpan espera) : IComprobadorDeAlmacenDeFotos
-    {
-        public async Task<bool> AceptaFotosAsync(CancellationToken cancelacion = default)
+        private readonly TaskCompletionSource<bool> respuesta =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task EnMarcha => enMarcha.Task;
+
+        public void Soltar() => respuesta.TrySetResult(true);
+
+        public Task<bool> RespondeAsync(CancellationToken cancelacion = default) => RetenerAsync();
+
+        public Task<bool> AceptaFotosAsync(CancellationToken cancelacion = default) => RetenerAsync();
+
+        private Task<bool> RetenerAsync()
         {
-            await Task.Delay(espera, cancelacion);
-            return true;
+            enMarcha.TrySetResult();
+            return respuesta.Task;
         }
     }
 }
