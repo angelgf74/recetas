@@ -5,6 +5,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Dependencia transitiva de Microsoft.IdentityModel.Tokens (por JsonWebTokens,
+         aquí, y por JwtBearer, en la API), que pide la 10.0.2. Hasta la 10.0.15
+         tiene una vulnerabilidad de gravedad alta (GHSA-jhxf-6qff-p2jg,
+         CVE-2026-128145: denegación de servicio al validar JSON o CBOR). La
+         referencia directa sube la versión resuelta también en la API (049). -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.10" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.10" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.10" />
