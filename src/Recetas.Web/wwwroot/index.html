@@ -4,7 +4,14 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Recetas</title>
+    <!--
+      Título y descripción de la portada, que es lo que enseña un buscador (048).
+      El título lo repite el PageTitle de Pages/Home.razor, que lo sustituye en
+      cuanto arranca Blazor: si cambia uno, cambian los dos. La descripción vale
+      para todas las rutas; las demás piden sesión y ningún buscador las ve.
+    -->
+    <title>Recetas: tu recetario privado, en la web y en Android</title>
+    <meta name="description" content="Guarda tus recetas con fotos, búscalas por nombre, ingrediente o tipo de plato y decide cuáles compartes. Privadas por defecto. Web y app Android, con cuenta." />
     <base href="/" />
     <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="css/tokens.css" />
