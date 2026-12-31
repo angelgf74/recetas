@@ -22,6 +22,16 @@ public interface IEscaladorDeImagenes
     /// </remarks>
     public const int AnchoDeMiniatura = 320;
 
+    /// <summary>Ancho al que se reduce la versión mediana, la de la portada de la ficha.</summary>
+    /// <remarks>
+    /// La portada se pinta a lo ancho de la columna de lectura: unos 736 px en
+    /// escritorio y el ancho del teléfono en móvil. La miniatura se queda borrosa
+    /// ahí, y el archivo original pesa demasiado para pedirlo en cada apertura de
+    /// ficha, que es lo que la 022 dejó de hacer. 960 px cubre los dos casos sin
+    /// acercarse al peso del original (050).
+    /// </remarks>
+    public const int AnchoDeFotoMediana = 960;
+
     /// <summary>
     /// Devuelve la imagen reducida a <paramref name="anchoMaximo"/>, o <c>null</c>
     /// si el contenido no se puede interpretar.

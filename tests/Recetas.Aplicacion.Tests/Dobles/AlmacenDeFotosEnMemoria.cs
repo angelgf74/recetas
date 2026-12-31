@@ -11,6 +11,7 @@ public sealed class AlmacenDeFotosEnMemoria : IAlmacenDeFotos
 {
     private readonly Dictionary<Guid, byte[]> _archivos = [];
     private readonly Dictionary<Guid, byte[]> _miniaturas = [];
+    private readonly Dictionary<Guid, byte[]> _medianas = [];
 
     public int Total => _archivos.Count;
 
@@ -19,6 +20,14 @@ public sealed class AlmacenDeFotosEnMemoria : IAlmacenDeFotos
     public bool Contiene(Guid fotoId) => _archivos.ContainsKey(fotoId);
 
     public bool ContieneMiniatura(Guid fotoId) => _miniaturas.ContainsKey(fotoId);
+
+    public bool ContieneMediana(Guid fotoId) => _medianas.ContainsKey(fotoId);
+
+    /// <summary>
+    /// Quita solo la versión mediana. Es el estado de las fotos subidas antes de
+    /// la feature 050.
+    /// </summary>
+    public void OlvidarMediana(Guid fotoId) => _medianas.Remove(fotoId);
 
     /// <summary>
     /// Quita solo la miniatura, dejando el original. Es el estado en el que están
@@ -72,10 +81,34 @@ public sealed class AlmacenDeFotosEnMemoria : IAlmacenDeFotos
         Task.FromResult<Stream?>(
             _miniaturas.TryGetValue(fotoId, out var bytes) ? new MemoryStream(bytes) : null);
 
+    public async Task GuardarMedianaAsync(
+        Guid fotoId,
+        TipoDeImagen tipo,
+        Stream contenido,
+        CancellationToken cancelacion = default)
+    {
+        if (FallarAlGuardar)
+        {
+            throw new IOException("Fallo simulado al escribir la foto mediana.");
+        }
+
+        using var memoria = new MemoryStream();
+        await contenido.CopyToAsync(memoria, cancelacion);
+        _medianas[fotoId] = memoria.ToArray();
+    }
+
+    public Task<Stream?> AbrirMedianaAsync(
+        Guid fotoId,
+        TipoDeImagen tipo,
+        CancellationToken cancelacion = default) =>
+        Task.FromResult<Stream?>(
+            _medianas.TryGetValue(fotoId, out var bytes) ? new MemoryStream(bytes) : null);
+
     public Task BorrarAsync(Guid fotoId, TipoDeImagen tipo, CancellationToken cancelacion = default)
     {
         _archivos.Remove(fotoId);
         _miniaturas.Remove(fotoId);
+        _medianas.Remove(fotoId);
         return Task.CompletedTask;
     }
 }

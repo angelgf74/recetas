@@ -59,12 +59,6 @@
             <path d="M12 7v5l3 3" />
             break;
 
-        case "menu":
-            <path d="M4 7h16" />
-            <path d="M4 12h16" />
-            <path d="M4 17h16" />
-            break;
-
         case "cerrar":
             <path d="M6 6 18 18M18 6 6 18" />
             break;
@@ -98,6 +92,35 @@
             <circle cx="12" cy="12" r="10" />
             <path d="M9.2 9a2.8 2.8 0 0 1 5.4 1c0 1.8-2.6 2-2.6 3.5" />
             <path d="M12 17.5v.1" />
+            break;
+
+        @* Los cinco de la barra inferior (050). Van siempre con su texto al
+           lado: aquí el icono ayuda a encontrar el destino, no lo sustituye. *@
+        case "recetario":
+            <path d="M6 3h12a1 1 0 0 1 1 1v16H7.5A2.5 2.5 0 0 1 5 17.5V4a1 1 0 0 1 1-1Z" />
+            <path d="M5 17.5A2.5 2.5 0 0 1 7.5 15H19" />
+            break;
+
+        case "buscar":
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20.5 20.5 16 16" />
+            break;
+
+        case "corazon":
+            <path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z" />
+            break;
+
+        case "cuenta":
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4.5 20.5c.9-3.9 3.8-6 7.5-6s6.6 2.1 7.5 6" />
+            break;
+
+        case "mas":
+            <path d="M12 5v14M5 12h14" />
+            break;
+
+        case "menos":
+            <path d="M5 12h14" />
             break;
     }
 </svg>

@@ -75,14 +75,39 @@ public sealed class AlmacenDeFotosEnDisco : IAlmacenDeFotos
         return Task.FromResult<Stream?>(File.Exists(ruta) ? Leer(ruta) : null);
     }
 
+    public async Task GuardarMedianaAsync(
+        Guid fotoId,
+        TipoDeImagen tipo,
+        Stream contenido,
+        CancellationToken cancelacion = default)
+    {
+        await using var archivo = File.Create(RutaDeMediana(fotoId, tipo));
+        await contenido.CopyToAsync(archivo, cancelacion);
+    }
+
+    public Task<Stream?> AbrirMedianaAsync(
+        Guid fotoId,
+        TipoDeImagen tipo,
+        CancellationToken cancelacion = default)
+    {
+        var ruta = RutaDeMediana(fotoId, tipo);
+
+        // Sin aviso cuando falta, igual que la miniatura: es lo normal para las
+        // fotos subidas antes de la feature 050, y quien llama la genera.
+        return Task.FromResult<Stream?>(File.Exists(ruta) ? Leer(ruta) : null);
+    }
+
     public Task BorrarAsync(Guid fotoId, TipoDeImagen tipo, CancellationToken cancelacion = default)
     {
         try
         {
-            // Las dos, y en este orden da igual: File.Delete no falla si el archivo
-            // no existe, que es justo el comportamiento que pide el puerto.
+            // Las tres, y el orden da igual: File.Delete no falla si el archivo
+            // no existe, que es justo el comportamiento que pide el puerto. Una
+            // versión reducida que sobreviva a su foto queda en disco para
+            // siempre, también después de que su dueño borre la cuenta.
             File.Delete(Ruta(fotoId, tipo));
             File.Delete(RutaDeMiniatura(fotoId, tipo));
+            File.Delete(RutaDeMediana(fotoId, tipo));
         }
         catch (IOException excepcion)
         {
@@ -107,4 +132,10 @@ public sealed class AlmacenDeFotosEnDisco : IAlmacenDeFotos
     /// </summary>
     private string RutaDeMiniatura(Guid fotoId, TipoDeImagen tipo) =>
         Path.Combine(_directorio, $"{fotoId:N}-min.{tipo.Extension()}");
+
+    /// <summary>
+    /// La versión mediana (050), también junto al original y con su propio sufijo.
+    /// </summary>
+    private string RutaDeMediana(Guid fotoId, TipoDeImagen tipo) =>
+        Path.Combine(_directorio, $"{fotoId:N}-med.{tipo.Extension()}");
 }

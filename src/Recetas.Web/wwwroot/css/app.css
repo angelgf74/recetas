@@ -226,6 +226,7 @@ a {
 #blazor-error-ui {
     display: none;
     position: fixed;
+    z-index: 200; /* por encima de la barra inferior y del visor */
     bottom: 0;
     left: 0;
     right: 0;
@@ -295,7 +296,8 @@ a {
    `.navegacion`. Icono + texto, sin subrayado —el icono ya lo distingue de
    un enlace de texto suelto—. */
 
-.enlace-ayuda {
+.enlace-ayuda,
+.enlace-salir {
     display: inline-flex;
     align-items: center;
     gap: var(--espacio-1);
@@ -309,125 +311,278 @@ a {
     cursor: pointer;
 }
 
-.enlace-ayuda:hover {
+.enlace-ayuda:hover,
+.enlace-salir:hover {
     color: var(--color-acento);
 }
 
-/* Navegación de la cabecera -------------------------------------------------
-   Cinco enlaces no caben en línea en un móvil estrecho. Por debajo de 40rem
-   —el mismo corte que ya separaba el padding de `.contenido`— la navegación
-   se pliega detrás de un botón de menú; a partir de ahí se enseña entera,
-   como siempre. Sin JavaScript: el estado abierto/cerrado es un bool de
-   Blazor, igual que el resto de desplegables del producto. */
+/* Navegación ----------------------------------------------------------------
+   Dos presentaciones de los mismos destinos, y el corte en 40rem —el mismo
+   que ya separaba el relleno de `.contenido`—:
 
-.boton-menu {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--altura-tactil);
-    height: var(--altura-tactil);
-    padding: 0;
-    color: var(--color-texto);
-    background: none;
-    border: 0;
-    cursor: pointer;
-}
+   - por debajo, una barra fija al pie (050). Antes era un botón de menú: los
+     destinos quedaban a dos toques y había que saber que estaban ahí;
+   - a partir de ahí, la fila de enlaces de la cabecera, como siempre.
 
-/* Cerrada por defecto en móvil: un panel que cuelga de la cabecera, no una
-   fila que se aplasta. */
+   Solo una de las dos está pintada en cada ancho, así que un lector de
+   pantalla encuentra una única navegación. */
+
 .navegacion {
     display: none;
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--espacio-1);
-    position: absolute;
-    top: 100%;
-    left: 0;
-    right: 0;
-    padding: var(--espacio-3) var(--espacio-4);
-    background-color: var(--color-superficie);
-    border-bottom: 1px solid var(--color-borde);
-    box-shadow: var(--sombra);
-    font-size: var(--texto-pequeno);
 }
 
-.navegacion-abierta {
+.navegacion [aria-current="page"],
+.barra-inferior [aria-current="page"] {
+    /* Peso además de color: el destino actual no puede distinguirse solo
+       por el tono. */
+    font-weight: 700;
+}
+
+.navegacion [aria-current="page"] {
+    color: var(--color-texto);
+}
+
+.barra-inferior {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 50; /* por debajo del visor de fotos, que lo cubre todo */
+    display: flex;
+    padding-right: env(safe-area-inset-right, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-left: env(safe-area-inset-left, 0px);
+    background-color: var(--color-superficie);
+    border-top: 1px solid var(--color-borde);
+}
+
+.barra-inferior a {
+    /* Cada destino ocupa lo que pide su rótulo y se reparte el resto: con
+       cinco columnas iguales, «Mi recetario» no cabe en un móvil de 320 px. */
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--espacio-1);
+    min-width: var(--altura-tactil);
+    min-height: var(--altura-barra);
+    padding: var(--espacio-1);
+    font-size: var(--texto-rotulo);
+    line-height: 1.2;
+    color: var(--color-texto-tenue);
+    text-align: center;
+    text-decoration: none;
+
+    /* Raya superior para el destino actual. Transparente y siempre presente,
+       para que señalarlo no mueva nada. */
+    border-top: 3px solid transparent;
+}
+
+.barra-inferior a:focus-visible {
+    outline: 2px solid var(--color-acento);
+    outline-offset: -2px;
+}
+
+.barra-inferior [aria-current="page"] {
+    color: var(--color-acento-oscuro);
+    border-top-color: var(--color-acento);
+}
+
+.barra-icono {
     display: flex;
 }
 
-.navegacion a,
-.navegacion button {
-    padding: var(--espacio-2) 0;
+/* «Nueva» es la única acción entre cuatro sitios: su icono va relleno para
+   que se encuentre sin leer. */
+.barra-nueva .barra-icono {
+    padding: var(--espacio-1);
+    margin: calc(-1 * var(--espacio-1)) 0;
+    color: var(--color-sobre-acento);
+    background-color: var(--color-acento);
+    border-radius: 50%;
+}
 
-    /* «Salir» es un <button>, y el navegador lo centra por defecto a
-       diferencia de un <a>. Sin esto, en el panel de móvil quedaría el único
-       enlace descentrado respecto a los demás. */
-    text-align: left;
+/* El navegador desplaza hasta lo que recibe el foco, pero no sabe que hay una
+   barra encima: sin esto, lo enfocado al final de la página quedaría debajo. */
+html {
+    scroll-padding-bottom: calc(var(--altura-barra) + var(--espacio-3) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Con la barra al pie, el botón de la cabecera del recetario sobraría: es el
+   mismo destino dos veces en la misma pantalla. */
+.boton-nueva-receta {
+    display: none;
 }
 
 @media (min-width: 40rem) {
-    .boton-menu {
+    .barra-inferior {
         display: none;
     }
 
-    /* A partir de aquí la navegación es siempre la fila de siempre, tanto si
-       el usuario la había abierto en móvil como si no: ensanchar la ventana
-       no debe dejar un panel desplegado a medias. */
-    .navegacion,
-    .navegacion-abierta {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        position: static;
-        gap: var(--espacio-4);
-        padding: 0;
-        background: none;
-        border: 0;
-        box-shadow: none;
+    html {
+        scroll-padding-bottom: 0;
     }
 
-    .navegacion a,
-    .navegacion button {
-        padding: 0;
+    .boton-nueva-receta {
+        display: inline-flex;
+    }
+
+    .navegacion {
+        display: flex;
+        align-items: center;
+        gap: var(--espacio-4);
+        font-size: var(--texto-pequeno);
     }
 }
 
-/* Listados ---------------------------------------------------------------- */
+/* Listados ----------------------------------------------------------------
+   Rejilla de tarjetas (050): la foto arriba y los datos debajo. Antes era una
+   lista de filas con una miniatura de 5,5rem, donde la foto —lo que de verdad
+   distingue una receta de otra— era lo más pequeño de la fila. */
+
+/* Marca para el layout: ver `.contenido:has(.pagina-ancha)`. */
+.pagina-ancha {
+    display: block;
+}
+
+/* El formulario de búsqueda no gana nada con el ancho de los listados: unos
+   campos de texto de 70rem se leen peor, no mejor. */
+.pagina-ancha .buscador {
+    max-width: var(--ancho-contenido);
+}
+
+.filtro-de-tipos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-2);
+    margin-bottom: var(--espacio-5);
+}
+
+.filtro {
+    min-height: var(--altura-tactil);
+    padding: 0 var(--espacio-4);
+    font: inherit;
+    font-size: var(--texto-pequeno);
+    color: var(--color-texto);
+    background-color: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--altura-tactil); /* píldora: medio alto como mínimo */
+    cursor: pointer;
+}
+
+.filtro:hover {
+    border-color: var(--color-acento);
+}
+
+.filtro:focus-visible {
+    outline: 2px solid var(--color-texto);
+    outline-offset: 2px;
+}
+
+.filtro[aria-pressed="true"] {
+    font-weight: 600;
+    color: var(--color-sobre-acento);
+    background-color: var(--color-acento);
+    border-color: var(--color-acento);
+}
 
 .lista-de-recetas {
+    display: grid;
+
+    /* Dos columnas fijas en móvil: con `auto-fill` y un mínimo cómodo, un
+       teléfono de 360 px se quedaría en una sola. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--espacio-3);
     padding: 0;
     margin: 0;
     list-style: none;
 }
 
-.lista-de-recetas li + li {
-    margin-top: var(--espacio-3);
+@media (min-width: 40rem) {
+    .lista-de-recetas {
+        /* A partir de aquí, las que quepan: tres en una tableta, cinco en un
+           escritorio. Sin un corte por cada ancho. */
+        grid-template-columns: repeat(auto-fill, minmax(var(--ancho-minimo-de-tarjeta), 1fr));
+        gap: var(--espacio-4);
+    }
 }
 
-.lista-de-recetas a {
+.tarjeta-de-receta {
+    display: flex; /* estira el enlace: todas las tarjetas de una fila miden lo mismo */
+}
+
+.tarjeta-de-receta a {
     display: flex;
-    gap: var(--espacio-4);
-    align-items: center;
-    padding: var(--espacio-3);
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden; /* la foto hereda las esquinas redondeadas de la tarjeta */
     color: inherit;
     text-decoration: none;
     background-color: var(--color-superficie);
     border: 1px solid var(--color-borde);
     border-radius: var(--radio);
-    transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
-/* Ocupa lo que sobra: sin esto, un nombre largo empujaría a la miniatura. */
-.lista-de-recetas .datos {
-    min-width: 0;
-    flex: 1;
-}
-
-.lista-de-recetas a:hover,
-.lista-de-recetas a:focus-visible {
+.tarjeta-de-receta a:hover,
+.tarjeta-de-receta a:focus-visible {
     border-color: var(--color-acento);
     box-shadow: var(--sombra);
-    transform: translateY(-1px);
+}
+
+.tarjeta-de-receta a:focus-visible {
+    outline: 2px solid var(--color-acento);
+    outline-offset: 2px;
+}
+
+.tarjeta-foto {
+    position: relative; /* ancla las marcas */
+    display: block;
+}
+
+/* La foto de la tarjeta llena el ancho en proporción fija: las fotos vienen
+   en cualquier formato, y dejar que cada una imponga el suyo descuadraría la
+   rejilla. Lo mismo para el hueco de una receta sin foto. */
+.tarjeta-foto .foto-miniatura {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    border: 0;
+    border-bottom: 1px solid var(--color-borde);
+    border-radius: 0;
+}
+
+.tarjeta-marcas {
+    position: absolute;
+    top: var(--espacio-2);
+    left: var(--espacio-2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espacio-1);
+}
+
+/* Sobre una foto, la marca necesita fondo propio para leerse. */
+.tarjeta-marcas .marca:not(.marca-publica) {
+    color: var(--color-texto);
+    background-color: var(--color-superficie);
+}
+
+.tarjeta-de-receta .datos {
+    display: block;
+    padding: var(--espacio-3);
+}
+
+.tarjeta-de-receta .nombre {
+    display: block;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere; /* un nombre sin espacios no ensancha la columna */
+}
+
+.tarjeta-de-receta .ayuda {
+    display: block;
 }
 
 /* Tiempo de preparación, con el reloj para que se distinga del tipo de plato
@@ -441,28 +596,6 @@ a {
 .meta-tiempo .icono {
     width: 0.9rem;
     height: 0.9rem;
-}
-
-/* Flecha de entrada: discreta hasta que el ratón o el foco la piden, para no
-   añadir ruido visual a una fila que ya tiene bastante. */
-.lista-de-recetas .flecha {
-    flex: 0 0 auto;
-    display: flex;
-    color: var(--color-texto-tenue);
-    opacity: 0;
-    transform: translateX(-4px);
-    transition: opacity 0.15s ease, transform 0.15s ease;
-}
-
-.lista-de-recetas a:hover .flecha,
-.lista-de-recetas a:focus-visible .flecha {
-    opacity: 1;
-    transform: translateX(0);
-}
-
-.lista-de-recetas .nombre {
-    display: block;
-    font-weight: 600;
 }
 
 .meta {
@@ -537,6 +670,70 @@ a {
     font-size: 1.125rem;
 }
 
+/* Portada (050): la foto elegida, en grande y arriba. Es un botón porque
+   abre el visor; la foto se recorta a una proporción fija para que la ficha
+   empiece igual sea como sea el original, que entero se ve en el visor. */
+.portada-de-receta {
+    display: block;
+    width: 100%;
+    padding: 0;
+    margin-bottom: var(--espacio-4);
+    background: none;
+    border: 0;
+    border-radius: var(--radio);
+    cursor: zoom-in;
+}
+
+.portada-de-receta:focus-visible {
+    outline: 2px solid var(--color-acento);
+    outline-offset: 2px;
+}
+
+/* Datos clave: lo que se mira antes de ponerse a cocinar. */
+.datos-de-receta {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--espacio-2);
+    margin: var(--espacio-5) 0 0;
+}
+
+.datos-de-receta > div {
+    padding: var(--espacio-3) var(--espacio-1);
+    text-align: center;
+    background-color: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio);
+}
+
+.datos-de-receta dt {
+    /* Mismo cuerpo que las marcas: con tres casillas en un móvil de 320 px,
+       «Ingredientes» no cabe a más. */
+    font-size: var(--texto-apoyo);
+    color: var(--color-texto-tenue);
+}
+
+.datos-de-receta dd {
+    margin: 0;
+    font-size: var(--texto-destacado);
+    font-weight: 700;
+}
+
+/* Título de sección con un control a su derecha: «Ingredientes» y el ajuste
+   de raciones. En estrecho, el control baja a su propia línea. */
+.cabecera-de-seccion {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espacio-2) var(--espacio-4);
+    margin-bottom: var(--espacio-3);
+}
+
+.cabecera-de-seccion h2 {
+    margin: 0;
+}
+
 .ingredientes-lista {
     padding: 0;
     margin: 0;
@@ -582,12 +779,26 @@ a {
     flex-wrap: wrap;
     align-items: center;
     gap: var(--espacio-2);
-    margin-bottom: var(--espacio-3);
 }
 
 .comensales input {
     /* Justo para tres cifras: el máximo son 100 raciones. */
-    width: 5rem;
+    width: 4rem;
+    min-height: var(--altura-tactil);
+    padding: 0 var(--espacio-2);
+    font-family: inherit;
+    /* 16px como mínimo: por debajo, iOS hace zoom al enfocar el campo. */
+    font-size: max(1rem, var(--texto-base));
+    color: inherit;
+    text-align: center;
+    background-color: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-pequeno);
+}
+
+.comensales input:focus-visible {
+    outline: 2px solid var(--color-acento);
+    outline-offset: 1px;
 }
 
 /* Acción secundaria con aspecto de enlace: no compite con los botones de la
@@ -604,21 +815,126 @@ a {
 }
 
 .ingredientes-lista li {
-    display: flex;
-    gap: var(--espacio-3);
-    padding: var(--espacio-2) 0;
     border-bottom: 1px solid var(--color-borde);
 }
 
+/* Cada ingrediente es una casilla (050), y la fila entera es su área táctil:
+   acertar a un cuadrado pequeño con las manos manchadas no es razonable. */
+.linea-de-ingrediente {
+    display: flex;
+    align-items: center;
+    gap: var(--espacio-3);
+    min-height: var(--altura-tactil);
+    padding: var(--espacio-2) 0;
+    cursor: pointer;
+}
+
+.ingrediente-nombre {
+    flex: 1;
+    min-width: 0;
+}
+
 .ingredientes-lista .cantidad {
-    flex: 0 0 7rem;
+    flex: 0 0 auto;
     color: var(--color-texto-tenue);
+    text-align: right;
+}
+
+/*
+ * La casilla se dibuja entera aquí (`appearance: none`) en lugar de teñir la
+ * nativa con `accent-color`, que Safari no admitió hasta finales de 2025: así
+ * se ve igual en todos los navegadores sin mantener dos caminos. Sigue siendo
+ * un <input> de verdad: teclado, foco y lectores de pantalla no cambian.
+ */
+.linea-de-ingrediente input[type="checkbox"] {
+    appearance: none;
+    flex: 0 0 auto;
+    display: inline-grid;
+    place-content: center;
+    width: var(--lado-de-casilla);
+    height: var(--lado-de-casilla);
+    margin: 0;
+    background-color: var(--color-superficie);
+    border: 2px solid var(--color-texto-tenue);
+    border-radius: var(--radio-pequeno);
+    cursor: pointer;
+}
+
+/* La marca, recortada de un cuadrado: sin imagen ni fuente que cargar. */
+.linea-de-ingrediente input[type="checkbox"]::before {
+    content: "";
+    width: calc(var(--lado-de-casilla) * 0.6);
+    height: calc(var(--lado-de-casilla) * 0.6);
+    background-color: var(--color-sobre-acento);
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%);
+    transform: scale(0);
+}
+
+.linea-de-ingrediente input[type="checkbox"]:checked {
+    background-color: var(--color-acento);
+    border-color: var(--color-acento);
+}
+
+.linea-de-ingrediente input[type="checkbox"]:checked::before {
+    transform: scale(1);
+}
+
+.linea-de-ingrediente input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--color-texto);
+    outline-offset: 2px;
+}
+
+/* Con colores forzados el sistema repinta fondos y bordes, y la marca blanca
+   se perdería sobre un fondo que ya no es el acento. */
+@media (forced-colors: active) {
+    .linea-de-ingrediente input[type="checkbox"]::before {
+        background-color: CanvasText;
+    }
+}
+
+/* Lo ya echado: tachado y en tenue, pero legible — a veces hay que volver a
+   mirar cuánto era. */
+.linea-marcada .ingrediente-nombre,
+.linea-marcada .cantidad {
+    color: var(--color-texto-tenue);
+    text-decoration: line-through;
 }
 
 /* Los pasos, con margen generoso: se leen a distancia de brazo mientras se
    cocina, que es el caso de uso central de mission.md. */
 .paso {
     margin-bottom: var(--espacio-4);
+}
+
+/* Numerados (050): el número va en un círculo a la izquierda, para volver a
+   encontrar por dónde se iba al levantar la vista de la sartén. */
+.pasos {
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    counter-reset: paso;
+}
+
+.pasos .paso {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--espacio-3);
+    counter-increment: paso;
+}
+
+.pasos .paso::before {
+    content: counter(paso);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--espacio-6);
+    height: var(--espacio-6);
+    font-size: var(--texto-pequeno);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--color-acento-oscuro);
+    border: 2px solid var(--color-acento);
+    border-radius: 50%;
 }
 
 /* Fotos ------------------------------------------------------------------- */
@@ -671,6 +987,22 @@ a {
     aspect-ratio: auto;
 }
 
+/* Portada de la ficha (050). Proporción fija también mientras carga o si
+   falla, para que el título no dé un salto cuando llega la imagen. Va después
+   de `.foto-cargando` a propósito: tiene que ganarle en la proporción. */
+.foto-portada {
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+@media (min-width: 40rem) {
+    /* En pantalla ancha, 4:3 a todo el ancho de la ficha empujaría el título
+       fuera de la primera pantalla. */
+    .foto-portada {
+        aspect-ratio: 16 / 9;
+    }
+}
+
 /* Receta sin ninguna foto: el hueco se pinta igual para que la lista no se
    descoloque, con el icono de la aplicación en tenue. */
 .foto-sin-portada {
@@ -701,12 +1033,13 @@ a {
     display: flex;
     flex-wrap: wrap;
     gap: var(--espacio-2);
+    margin-bottom: var(--espacio-4);
 }
 
-/* El contenedor recibe el foco al cerrar el visor, pero no es un control: el
-   anillo de foco lo dibujan las miniaturas, que sí lo son. */
-.tira-de-fotos:focus {
-    outline: none;
+/* Dentro de `.receta`, las secciones se separan con un margen amplio; la tira
+   va pegada a la portada, de la que es continuación. */
+.receta .tira-de-fotos {
+    margin-top: 0;
 }
 
 .tira-foto {
@@ -1080,8 +1413,9 @@ a {
 }
 
 /* Botones de icono -----------------------------------------------------------
-   Sin texto visible, así que dependen del `title` y del `aria-label` que pone
-   quien los usa. El tamaño no baja de la altura táctil: un icono pequeño es
+   Sin texto visible por defecto, así que dependen del `title` y del
+   `aria-label` que pone quien los usa; con `.boton-accion-con-texto` llevan su
+   nombre al lado. El tamaño no baja de la altura táctil: un icono pequeño es
    cómodo con ratón y desesperante con el dedo. */
 
 .acciones-fila {
@@ -1114,6 +1448,29 @@ a {
 .boton-accion:focus-visible {
     outline: 2px solid var(--color-acento);
     outline-offset: 2px;
+}
+
+.boton-accion:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* Icono y nombre (050). Donde hay sitio, el nombre va escrito: un icono solo
+   obliga a adivinar o a pasar un ratón que en el móvil no existe. */
+.boton-accion-con-texto {
+    gap: var(--espacio-2);
+    width: auto;
+    height: auto;
+    min-height: var(--altura-tactil);
+    padding: 0 var(--espacio-4);
+    font: inherit;
+    font-size: var(--texto-pequeno);
+    font-weight: 600;
+}
+
+/* Botón principal con icono delante. */
+.boton-con-icono {
+    gap: var(--espacio-2);
 }
 
 /* Estado activo: la receta ya está compartida, y pulsar deshace. Se marca con
@@ -1156,10 +1513,8 @@ a {
    El botón no ocupa el ancho completo como en los formularios: aquí es una
    acción entre otras, no el final de una tarea. */
 
-.favorito {
-    margin-top: var(--espacio-5);
-    padding-top: var(--espacio-4);
-    border-top: 1px solid var(--color-borde);
+.favorito .acciones-fila {
+    align-items: center;
 }
 
 .favorito .boton {
@@ -1235,6 +1590,8 @@ a {
 @media print {
     /* Navegación, fotos, y cualquier acción que no se pueda pulsar en papel. */
     .cabecera,
+    .barra-inferior,
+    .portada-de-receta,
     .tira-de-fotos,
     .favorito,
     .acciones,
@@ -1245,10 +1602,22 @@ a {
         display: none !important;
     }
 
-    /* El botón de "volver a las raciones guardadas": solo tiene sentido con
-       el número ya ajustado delante, en pantalla. */
+    /* El botón de "volver a las raciones guardadas" y los de − y +: solo
+       tienen sentido en pantalla. */
     .comensales button {
         display: none;
+    }
+
+    /* Las casillas son para ir cocinando con la pantalla delante. En papel
+       sale la lista limpia, también lo que estuviera tachado. */
+    .linea-de-ingrediente input[type="checkbox"] {
+        display: none;
+    }
+
+    .linea-marcada .ingrediente-nombre,
+    .linea-marcada .cantidad {
+        color: inherit;
+        text-decoration: none;
     }
 
     main.contenido {

@@ -27,9 +27,14 @@ public class FichaDeRecetaTests : ContextoDeWeb
     {
         var pantalla = Pintar(Receta(esMia: true));
 
-        Assert.Contains("Editar receta", pantalla.Markup);
-        Assert.Contains("Compartir receta", pantalla.Markup);
-        Assert.Contains("Borrar receta", pantalla.Markup);
+        // Texto visible, no `title` ni `aria-label` (050): antes eran iconos
+        // solos, y había que pasar el ratón para saber qué hacía cada uno.
+        var acciones = TextosDeLosControles(pantalla);
+
+        Assert.Contains("Editar", acciones);
+        Assert.Contains("Añadir foto", acciones);
+        Assert.Contains("Compartir", acciones);
+        Assert.Contains("Borrar", acciones);
 
         Assert.DoesNotContain("Denunciar esta receta", pantalla.Markup);
     }
@@ -41,9 +46,12 @@ public class FichaDeRecetaTests : ContextoDeWeb
 
         Assert.Contains("Denunciar esta receta", pantalla.Markup);
 
-        Assert.DoesNotContain("Editar receta", pantalla.Markup);
-        Assert.DoesNotContain("Compartir receta", pantalla.Markup);
-        Assert.DoesNotContain("Borrar receta", pantalla.Markup);
+        var acciones = TextosDeLosControles(pantalla);
+
+        Assert.DoesNotContain("Editar", acciones);
+        Assert.DoesNotContain("Añadir foto", acciones);
+        Assert.DoesNotContain("Compartir", acciones);
+        Assert.DoesNotContain("Borrar", acciones);
     }
 
     [Fact]
@@ -119,35 +127,107 @@ public class FichaDeRecetaTests : ContextoDeWeb
     }
 
     [Fact]
-    public void ConFotos_LaFichaPideMiniaturasYNoLosArchivosCompletos()
+    public void ConFotos_LaPortadaSePideMediana_YNuncaElArchivoCompleto()
     {
-        // Es la razón de ser de la 022. Antes la ficha descargaba cada archivo
-        // entero —y en base64, un 33 % más— solo para enseñar la receta.
-        var foto = new FotoRespuesta(Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001"), "Jpeg", 3_000_000);
-        Respuestas.Para($"recetas/{Id}/fotos/{foto.Id}/miniatura", System.Net.HttpStatusCode.OK);
+        // La razón de ser de la 022 sigue en pie con la portada grande (050): la
+        // ficha no descarga el archivo entero —y en base64, un 33 % más— solo
+        // para enseñar la receta. Para eso existe el tamaño mediano.
+        var foto = Foto(1, esPortada: true);
+        PrepararFotos(foto);
 
         var pantalla = Pintar(Receta(esMia: true, fotos: [foto]));
 
         pantalla.WaitForAssertion(() =>
-            Assert.Contains($"recetas/{Id}/fotos/{foto.Id}/miniatura", Respuestas.Peticiones));
+            Assert.Contains($"recetas/{Id}/fotos/{foto.Id}/mediana", Respuestas.Peticiones));
 
         Assert.DoesNotContain($"recetas/{Id}/fotos/{foto.Id}", Respuestas.Peticiones);
     }
 
     [Fact]
-    public void ConFotos_OfreceAbrirlasATamanoCompleto()
+    public void ConVariasFotos_LaTiraPideMiniaturas_YNuncaLosArchivosCompletos()
     {
-        var foto = new FotoRespuesta(Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001"), "Jpeg", 3_000_000);
-        Respuestas.Para($"recetas/{Id}/fotos/{foto.Id}/miniatura", System.Net.HttpStatusCode.OK);
-        Respuestas.Para($"recetas/{Id}/fotos/{foto.Id}", System.Net.HttpStatusCode.OK);
+        var primera = Foto(1, esPortada: true);
+        var segunda = Foto(2);
+        PrepararFotos(primera, segunda);
+
+        var pantalla = Pintar(Receta(esMia: true, fotos: [primera, segunda]));
+
+        pantalla.WaitForAssertion(() =>
+        {
+            Assert.Contains($"recetas/{Id}/fotos/{primera.Id}/miniatura", Respuestas.Peticiones);
+            Assert.Contains($"recetas/{Id}/fotos/{segunda.Id}/miniatura", Respuestas.Peticiones);
+        });
+
+        Assert.DoesNotContain($"recetas/{Id}/fotos/{primera.Id}", Respuestas.Peticiones);
+        Assert.DoesNotContain($"recetas/{Id}/fotos/{segunda.Id}", Respuestas.Peticiones);
+    }
+
+    /// <summary>
+    /// Con una sola foto, la tira repetiría debajo lo mismo que ya se ve en
+    /// grande.
+    /// </summary>
+    [Fact]
+    public void ConUnaSolaFoto_NoHayTira_SoloLaPortada()
+    {
+        var foto = Foto(1, esPortada: true);
+        PrepararFotos(foto);
 
         var pantalla = Pintar(Receta(esMia: true, fotos: [foto]));
 
-        // Sin este botón, pasar la ficha a miniaturas dejaría la foto completa
-        // inalcanzable: el endpoint exige cabecera y no se puede enlazar.
+        Assert.Single(BotonesDeVerFoto(pantalla));
+        Assert.DoesNotContain($"recetas/{Id}/fotos/{foto.Id}/miniatura", Respuestas.Peticiones);
+    }
+
+    [Fact]
+    public void ConFotos_OfreceAbrirlasATamanoCompleto()
+    {
+        var foto = Foto(1, esPortada: true);
+        PrepararFotos(foto);
+
+        var pantalla = Pintar(Receta(esMia: true, fotos: [foto]));
+
+        // Sin este botón la foto completa sería inalcanzable: el endpoint exige
+        // cabecera y no se puede enlazar.
         pantalla.Find("button[aria-label='Ver la foto 1 a tamaño completo']").Click();
 
         pantalla.WaitForAssertion(() => Assert.Contains("Foto 1 de 1", pantalla.Markup));
+    }
+
+    /// <summary>
+    /// La portada no es siempre la primera (025): el visor tiene que abrirse en
+    /// la foto que se ha pulsado, no en la que encabeza la lista.
+    /// </summary>
+    [Fact]
+    public void LaPortada_AbreElVisorEnEsaFoto_AunqueNoSeaLaPrimera()
+    {
+        var primera = Foto(1);
+        var segunda = Foto(2, esPortada: true);
+        PrepararFotos(primera, segunda);
+
+        var pantalla = Pintar(Receta(esMia: true, fotos: [primera, segunda]));
+
+        pantalla.WaitForAssertion(() =>
+            Assert.Contains($"recetas/{Id}/fotos/{segunda.Id}/mediana", Respuestas.Peticiones));
+
+        // El primero de la página es la portada; los de la tira van después.
+        BotonesDeVerFoto(pantalla)[0].Click();
+
+        pantalla.WaitForAssertion(() => Assert.Contains("Foto 2 de 2", pantalla.Markup));
+    }
+
+    /// <summary>
+    /// `tech-stack.md`: la ficha se ve igual de terminada sin ninguna foto. Ni
+    /// portada, ni hueco donde iría, ni peticiones de imagen.
+    /// </summary>
+    [Fact]
+    public void SinFotos_NoHayPortadaNiHuecoNiPeticionesDeImagen()
+    {
+        var pantalla = Pintar(Receta(esMia: true));
+
+        Assert.Empty(BotonesDeVerFoto(pantalla));
+        Assert.Empty(pantalla.FindAll("img"));
+        Assert.Empty(pantalla.FindAll(".foto"));
+        Assert.DoesNotContain(Respuestas.Peticiones, ruta => ruta.Contains("/fotos/"));
     }
 
     [Theory]
@@ -159,7 +239,199 @@ public class FichaDeRecetaTests : ContextoDeWeb
         // autor: imprimir no es una acción de autoría.
         var pantalla = Pintar(Receta(esMia));
 
-        Assert.Contains("aria-label=\"Imprimir receta\"", pantalla.Markup);
+        Assert.Contains("Imprimir", TextosDeLosControles(pantalla));
+    }
+
+    // ----------------------------------------------------------- Datos clave
+
+    [Fact]
+    public void ConTiempoYRaciones_ElBloqueDeDatosEnsenaLosTres()
+    {
+        var pantalla = Pintar(Receta(esMia: true, raciones: 4, minutos: 45));
+
+        Assert.Equal(
+            [("Tiempo", "45 min"), ("Raciones", "4"), ("Ingredientes", "2")],
+            Datos(pantalla));
+    }
+
+    /// <summary>
+    /// Tiempo y raciones son opcionales. Sin ellos no se pinta un «—»: un dato
+    /// que no existe no ocupa sitio.
+    /// </summary>
+    [Fact]
+    public void SinTiempoNiRaciones_ElBloqueSoloCuentaLosIngredientes()
+    {
+        var pantalla = Pintar(Receta(esMia: true));
+
+        Assert.Equal([("Ingredientes", "2")], Datos(pantalla));
+    }
+
+    // -------------------------------------------------------------- Raciones
+
+    [Fact]
+    public void ElBotonDeMas_PideAlServidorUnaRacionMas()
+    {
+        Respuestas.Para($"recetas/{Id}?raciones=5", Receta(esMia: true, raciones: 4, mostradas: 5));
+
+        var pantalla = Pintar(Receta(esMia: true, raciones: 4, mostradas: 4));
+
+        pantalla.Find("button[aria-label='Una ración más']").Click();
+
+        pantalla.WaitForAssertion(() =>
+            Assert.Equal("5", pantalla.Find("#comensales").GetAttribute("value")));
+
+        // El cálculo es del servidor: redondear a cantidades medibles es regla
+        // de negocio y no se repite en el navegador.
+        Assert.Contains($"recetas/{Id}?raciones=5", Respuestas.Peticiones);
+    }
+
+    [Fact]
+    public void ElBotonDeMenos_PideAlServidorUnaRacionMenos()
+    {
+        Respuestas.Para($"recetas/{Id}?raciones=3", Receta(esMia: true, raciones: 4, mostradas: 3));
+
+        var pantalla = Pintar(Receta(esMia: true, raciones: 4, mostradas: 4));
+
+        pantalla.Find("button[aria-label='Una ración menos']").Click();
+
+        pantalla.WaitForAssertion(() =>
+            Assert.Equal("3", pantalla.Find("#comensales").GetAttribute("value")));
+    }
+
+    [Fact]
+    public void ConUnaRacion_NoSePuedeBajarMas()
+    {
+        var pantalla = Pintar(Receta(esMia: true, raciones: 1, mostradas: 1));
+
+        Assert.True(pantalla.Find("button[aria-label='Una ración menos']").HasAttribute("disabled"));
+        Assert.False(pantalla.Find("button[aria-label='Una ración más']").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void ConCienRaciones_NoSePuedeSubirMas()
+    {
+        var pantalla = Pintar(Receta(esMia: true, raciones: 100, mostradas: 100));
+
+        Assert.True(pantalla.Find("button[aria-label='Una ración más']").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void SeSigueOfreciendoEscribirElNumero()
+    {
+        // De 4 a 12 raciones son ocho toques y ocho peticiones; escribirlo, una.
+        var pantalla = Pintar(Receta(esMia: true, raciones: 4, mostradas: 4));
+
+        Assert.Equal("number", pantalla.Find("#comensales").GetAttribute("type"));
+    }
+
+    [Fact]
+    public void SinRaciones_NoSeOfreceAjustar()
+    {
+        var pantalla = Pintar(Receta(esMia: true));
+
+        Assert.Empty(pantalla.FindAll("button[aria-label='Una ración más']"));
+        Assert.Empty(pantalla.FindAll("#comensales"));
+    }
+
+    // ----------------------------------------------------------- Ingredientes
+
+    [Fact]
+    public void CadaIngrediente_TieneSuCasilla_SinMarcarAlEntrar()
+    {
+        var pantalla = Pintar(Receta(esMia: false));
+
+        Assert.Equal(["Patata", "Huevo"], pantalla.FindAll(".ingredientes-lista label .ingrediente-nombre")
+            .Select(nombre => nombre.TextContent.Trim()));
+
+        Assert.All(Casillas(pantalla), casilla => Assert.False(casilla.HasAttribute("checked")));
+    }
+
+    [Fact]
+    public void MarcarUnIngrediente_LoDejaMarcado_YDesmarcarloLoDevuelve()
+    {
+        var pantalla = Pintar(Receta(esMia: false));
+
+        Casillas(pantalla)[0].Change(true);
+
+        Assert.True(Casillas(pantalla)[0].HasAttribute("checked"));
+        Assert.False(Casillas(pantalla)[1].HasAttribute("checked"));
+
+        Casillas(pantalla)[0].Change(false);
+
+        Assert.False(Casillas(pantalla)[0].HasAttribute("checked"));
+    }
+
+    /// <summary>
+    /// Cambiar las raciones recarga la receta entera. Si eso borrara las marcas,
+    /// ajustar a mitad de cocinar haría perder la cuenta de lo ya echado.
+    /// </summary>
+    [Fact]
+    public void LasMarcas_SobrevivenAUnCambioDeRaciones()
+    {
+        Respuestas.Para($"recetas/{Id}?raciones=5", Receta(esMia: true, raciones: 4, mostradas: 5));
+
+        var pantalla = Pintar(Receta(esMia: true, raciones: 4, mostradas: 4));
+
+        Casillas(pantalla)[1].Change(true);
+        pantalla.Find("button[aria-label='Una ración más']").Click();
+
+        pantalla.WaitForAssertion(() =>
+            Assert.Equal("5", pantalla.Find("#comensales").GetAttribute("value")));
+
+        Assert.False(Casillas(pantalla)[0].HasAttribute("checked"));
+        Assert.True(Casillas(pantalla)[1].HasAttribute("checked"));
+    }
+
+    [Fact]
+    public void AlAbrirOtraReceta_LasMarcasNoSeHeredan()
+    {
+        var otra = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        Respuestas.Para($"recetas/{otra}", Receta(esMia: false) with { Id = otra, Nombre = "Gazpacho" });
+
+        var pantalla = Pintar(Receta(esMia: false));
+        Casillas(pantalla)[0].Change(true);
+
+        pantalla.SetParametersAndRender(parametros => parametros.Add(p => p.Id, otra));
+        pantalla.WaitForAssertion(() => Assert.Contains("Gazpacho", pantalla.Markup));
+
+        Assert.All(Casillas(pantalla), casilla => Assert.False(casilla.HasAttribute("checked")));
+    }
+
+    /// <summary>
+    /// Tachar es estado de la pantalla: no hay nada que guardar ni endpoint que
+    /// lo reciba.
+    /// </summary>
+    [Fact]
+    public void MarcarUnIngrediente_NoLlamaALaApi()
+    {
+        var pantalla = Pintar(Receta(esMia: false));
+        var peticionesAntes = Respuestas.Peticiones.Count;
+
+        Casillas(pantalla)[0].Change(true);
+
+        Assert.Equal(peticionesAntes, Respuestas.Peticiones.Count);
+    }
+
+    // ------------------------------------------------------------------ Pasos
+
+    [Fact]
+    public void LosPasos_VanEnUnaListaNumerada()
+    {
+        var pantalla = Pintar(Receta(esMia: false, elaboracion: "Batir los huevos.\nFreír la patata.\nCuajar."));
+
+        Assert.Equal(
+            ["Batir los huevos.", "Freír la patata.", "Cuajar."],
+            pantalla.FindAll("ol.pasos > li").Select(paso => paso.TextContent.Trim()));
+    }
+
+    [Fact]
+    public void SiElAutorYaNumeroLosPasos_NoSeNumeranOtraVez()
+    {
+        var pantalla = Pintar(Receta(esMia: false, elaboracion: "1. Batir los huevos.\n2. Cuajar."));
+
+        Assert.Empty(pantalla.FindAll("ol.pasos"));
+        Assert.Contains("1. Batir los huevos.", pantalla.Markup);
+        Assert.Contains("2. Cuajar.", pantalla.Markup);
     }
 
     // ------------------------------------------------------------- Auxiliares
@@ -178,24 +450,78 @@ public class FichaDeRecetaTests : ContextoDeWeb
         return pantalla;
     }
 
+    private static FotoRespuesta Foto(int numero, bool esPortada = false) =>
+        new(Guid.Parse($"aaaaaaaa-0000-0000-0000-{numero:D12}"), "Jpeg", 3_000_000, esPortada);
+
+    /// <summary>
+    /// Deja servibles los tres tamaños de cada foto. Se preparan todos a
+    /// propósito: lo que se afirma es cuál pide la ficha, y si el completo no
+    /// estuviera preparado el test fallaría por la ruta que falta y no por la
+    /// aserción.
+    /// </summary>
+    private void PrepararFotos(params FotoRespuesta[] fotos)
+    {
+        foreach (var foto in fotos)
+        {
+            Respuestas.Para($"recetas/{Id}/fotos/{foto.Id}", System.Net.HttpStatusCode.OK);
+            Respuestas.Para($"recetas/{Id}/fotos/{foto.Id}/mediana", System.Net.HttpStatusCode.OK);
+            Respuestas.Para($"recetas/{Id}/fotos/{foto.Id}/miniatura", System.Net.HttpStatusCode.OK);
+        }
+    }
+
+    private static IReadOnlyList<AngleSharp.Dom.IElement> BotonesDeVerFoto(IRenderedComponent<FichaDeReceta> pantalla) =>
+        pantalla.FindAll("button")
+            .Where(boton => boton.GetAttribute("aria-label")?.StartsWith("Ver la foto") == true)
+            .ToList();
+
+    /// <summary>
+    /// Lo que se lee en cada botón, enlace o etiqueta-botón de la ficha. Texto
+    /// visible: ni `title` ni `aria-label` cuentan.
+    /// </summary>
+    private static List<string> TextosDeLosControles(IRenderedComponent<FichaDeReceta> pantalla) =>
+        pantalla.FindAll("article button, article a, article label.boton-accion")
+            .Select(control => control.TextContent.Trim())
+            .Where(texto => texto.Length > 0)
+            .ToList();
+
+    private static List<(string Dato, string Valor)> Datos(IRenderedComponent<FichaDeReceta> pantalla) =>
+        pantalla.FindAll("dl.datos-de-receta > div")
+            .Select(dato => (
+                dato.QuerySelector("dt")!.TextContent.Trim(),
+                dato.QuerySelector("dd")!.TextContent.Trim()))
+            .ToList();
+
+    private static IReadOnlyList<AngleSharp.Dom.IElement> Casillas(IRenderedComponent<FichaDeReceta> pantalla) =>
+        // Materializada: el indexador de la colección viva de bUnit falla con
+        // la versión de AngleSharp que arrastra el proyecto.
+        pantalla.FindAll(".ingredientes-lista input[type='checkbox']").ToList();
+
     private static RespuestaDeReceta Receta(
         bool esMia,
         bool puedoRetirarla = false,
         bool esFavorita = false,
-        IReadOnlyCollection<FotoRespuesta>? fotos = null) =>
+        IReadOnlyCollection<FotoRespuesta>? fotos = null,
+        int? raciones = null,
+        int? mostradas = null,
+        int? minutos = null,
+        string elaboracion = "Batir, freír, cuajar.") =>
         new(
             Id,
             "Tortilla de patatas",
             "PlatoPrincipal",
-            "Batir, freír, cuajar.",
+            elaboracion,
             esMia || !puedoRetirarla ? "Privada" : "Publica",
             DateTimeOffset.UtcNow,
             DateTimeOffset.UtcNow,
-            [new LineaDeIngredienteRespuesta("Patata", 500m, "Gramo")],
+            [
+                new LineaDeIngredienteRespuesta("Patata", 500m, "Gramo"),
+                new LineaDeIngredienteRespuesta("Huevo", 4m, "Unidad")
+            ],
             fotos ?? [],
             esMia,
-            Raciones: null,
-            RacionesMostradas: null,
+            Raciones: raciones,
+            RacionesMostradas: mostradas,
             PuedoRetirarla: puedoRetirarla,
-            EsFavorita: esFavorita);
+            EsFavorita: esFavorita,
+            TiempoDePreparacion: minutos);
 }

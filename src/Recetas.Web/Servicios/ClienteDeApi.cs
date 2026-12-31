@@ -285,6 +285,14 @@ public sealed class ClienteDeApi(HttpClient http)
     public Task<string?> DescargarMiniaturaAsync(Guid recetaId, Guid fotoId) =>
         DescargarImagenAsync($"recetas/{recetaId}/fotos/{fotoId}/miniatura");
 
+    /// <summary>
+    /// La versión mediana (050), para la portada de la ficha: más nítida que la
+    /// miniatura a ese ancho, y mucho más ligera que el archivo completo, que
+    /// sigue pidiéndose solo al abrir el visor.
+    /// </summary>
+    public Task<string?> DescargarFotoMedianaAsync(Guid recetaId, Guid fotoId) =>
+        DescargarImagenAsync($"recetas/{recetaId}/fotos/{fotoId}/mediana");
+
     private async Task<string?> DescargarImagenAsync(string ruta)
     {
         try

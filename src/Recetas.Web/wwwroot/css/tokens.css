@@ -17,6 +17,10 @@
     --color-exito: #2d6a4f;
     --color-exito-fondo: #eef6f1;
 
+    /* Texto e iconos sobre el acento: el filtro activo, la marca de una
+       casilla, el icono de «Nueva» (050). Blanco da 4,9:1 contra el acento. */
+    --color-sobre-acento: #ffffff;
+
     /* Tipografía. Pila del sistema: cero descarga de fuentes, que en WebAssembly
        ya se paga bastante en el arranque. */
     --fuente: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -25,6 +29,16 @@
     --texto-base: 1.0625rem;
     --texto-pequeno: 0.9375rem;
     --texto-titulo: 1.5rem;
+
+    /* Solo para los rótulos de la barra inferior (050): cinco destinos en el
+       ancho de un móvil no caben a más. Nada que haya que leer con atención
+       va a este tamaño. */
+    --texto-rotulo: 0.75rem;
+
+    /* Rótulos de apoyo dentro de una casilla estrecha, y la cifra que
+       acompañan (050): los datos clave de la ficha. */
+    --texto-apoyo: 0.8125rem;
+    --texto-destacado: 1.125rem;
     --interlineado: 1.6;
 
     /* Espaciado en escala, para que los márgenes no se elijan al azar. */
@@ -58,4 +72,24 @@
      */
     --ancho-contenido: 46rem;
     --ancho-formulario: 26rem;
+
+    /*
+     * Y una tercera (050), solo para los listados: una rejilla de tarjetas sí
+     * aprovecha el ancho, cosa que un texto corrido no hace. La ficha y los
+     * formularios siguen con las de arriba.
+     */
+    --ancho-listado: 72rem;
+
+    /* Alto de la barra inferior de móvil (050). Es un token porque lo usan
+       tres sitios que tienen que coincidir: la barra, el relleno que evita
+       que tape el final de la página y el margen de desplazamiento del foco. */
+    --altura-barra: 3.75rem;
+
+    /* Ancho mínimo de una tarjeta de receta a partir de 40rem: por debajo, la
+       foto deja de distinguirse y el nombre se parte en demasiadas líneas. */
+    --ancho-minimo-de-tarjeta: 11rem;
+
+    /* Lado de la casilla de un ingrediente. El área táctil es la fila entera;
+       esto es solo lo que se dibuja. */
+    --lado-de-casilla: 1.5rem;
 }

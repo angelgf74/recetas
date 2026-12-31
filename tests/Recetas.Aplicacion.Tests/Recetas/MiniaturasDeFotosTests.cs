@@ -37,7 +37,7 @@ public class MiniaturasDeFotosTests
 
         Assert.True(_almacen.Contiene(fotoId));
         Assert.True(_almacen.ContieneMiniatura(fotoId));
-        Assert.Equal(IEscaladorDeImagenes.AnchoDeMiniatura, _escalador.UltimoAnchoPedido);
+        Assert.Contains(IEscaladorDeImagenes.AnchoDeMiniatura, _escalador.AnchosPedidos);
         Assert.NotEqual(Guid.Empty, recetaId);
     }
 

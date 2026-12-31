@@ -25,6 +25,7 @@ public static class FotosEndpoints
 
         grupo.MapGet("/{fotoId:guid}", DescargarAsync);
         grupo.MapGet("/{fotoId:guid}/miniatura", DescargarMiniaturaAsync);
+        grupo.MapGet("/{fotoId:guid}/mediana", DescargarMedianaAsync);
         grupo.MapDelete("/{fotoId:guid}", BorrarAsync);
 
         // PUT: se fija un estado ("esta es la portada"), no se ejecuta un verbo
@@ -110,6 +111,29 @@ public static class FotosEndpoints
         }
 
         var (resultado, foto) = await gestion.ObtenerMiniaturaAsync(usuarioId, recetaId, fotoId, cancelacion);
+
+        return Servir(resultado, foto, respuesta);
+    }
+
+    /// <summary>
+    /// Versión mediana, para la portada de la ficha (050). Dos tamaños con
+    /// nombre y no un <c>?ancho=</c> libre: cada valor distinto sería un archivo
+    /// más en disco, creado a petición del cliente.
+    /// </summary>
+    private static async Task<IResult> DescargarMedianaAsync(
+        Guid recetaId,
+        Guid fotoId,
+        ClaimsPrincipal usuario,
+        GestionDeFotos gestion,
+        HttpResponse respuesta,
+        CancellationToken cancelacion)
+    {
+        if (!usuario.TryObtenerId(out var usuarioId))
+        {
+            return Results.Unauthorized();
+        }
+
+        var (resultado, foto) = await gestion.ObtenerMedianaAsync(usuarioId, recetaId, fotoId, cancelacion);
 
         return Servir(resultado, foto, respuesta);
     }

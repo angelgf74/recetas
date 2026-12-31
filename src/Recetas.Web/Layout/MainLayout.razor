@@ -8,49 +8,93 @@
 <header class="cabecera">
     <a class="marca" href="/">Recetas</a>
 
-    @* Siempre visible, con sesión o sin ella: la ayuda cubre también el alta
-       y el inicio de sesión. *@
     <div class="cabecera-acciones">
+        @if (_haySesion)
+        {
+            @*
+                Navegación en línea, solo a partir de 40rem: el CSS la esconde por
+                debajo, donde manda la barra inferior. Antes colgaba aquí de un
+                botón de menú (050): los destinos estaban a dos toques y había que
+                saber que existían.
+            *@
+            <nav class="navegacion" aria-label="Principal">
+                <a href="/recetas" aria-current="@Actual(Destino.Recetario)">Mi recetario</a>
+                <a href="/favoritos" aria-current="@Actual(Destino.Favoritos)">Favoritos</a>
+                <a href="/buscar" aria-current="@Actual(Destino.Buscar)">Buscar</a>
+                <a href="/mi-cuenta" aria-current="@Actual(Destino.Cuenta)">Mi cuenta</a>
+            </nav>
+        }
+
+        @* Siempre visible, con sesión o sin ella: la ayuda cubre también el alta
+           y el inicio de sesión. *@
         <Ayuda />
 
         @if (_haySesion)
         {
-            @*
-                Botón de menú: el CSS lo oculta a partir de 40rem, donde los cinco
-                enlaces ya caben en línea. Por debajo, la navegación cuelga de él.
-            *@
-            <button type="button" class="boton-menu"
-                    aria-expanded="@(_menuAbierto ? "true" : "false")"
-                    aria-controls="menu-de-navegacion"
-                    aria-label="@(_menuAbierto ? "Cerrar menú" : "Abrir menú")"
-                    @onclick="() => _menuAbierto = !_menuAbierto">
-                <Icono Nombre="@(_menuAbierto ? "cerrar" : "menu")" />
-            </button>
-
-            <nav id="menu-de-navegacion" class="navegacion @(_menuAbierto ? "navegacion-abierta" : "")">
-                <a href="/recetas" @onclick="CerrarMenu">Mi recetario</a>
-                <a href="/favoritos" @onclick="CerrarMenu">Favoritos</a>
-                <a href="/buscar" @onclick="CerrarMenu">Buscar</a>
-                <a href="/mi-cuenta" @onclick="CerrarMenu">Mi cuenta</a>
-                <button type="button" class="enlace" @onclick="CerrarSesionAsync">Salir</button>
-            </nav>
+            @* Fuera de las dos navegaciones a propósito: así existe en todos los
+               anchos, la enseñe el CSS de una u otra. *@
+            <button type="button" class="enlace-salir" @onclick="CerrarSesionAsync">Salir</button>
         }
     </div>
 </header>
 
-<main class="contenido">
+<main class="contenido @(_haySesion ? "contenido-con-barra" : null)">
     @Body
 </main>
 
+@if (_haySesion)
+{
+    @*
+        Barra inferior (050), solo por debajo de 40rem. Cinco destinos con icono
+        y texto: el texto no se quita aunque apriete el ancho, porque un icono
+        solo obliga a adivinar.
+    *@
+    <nav class="barra-inferior" aria-label="Principal">
+        <a href="/recetas" aria-current="@Actual(Destino.Recetario)">
+            <span class="barra-icono"><Icono Nombre="recetario" /></span>
+            Mi recetario
+        </a>
+        <a href="/buscar" aria-current="@Actual(Destino.Buscar)">
+            <span class="barra-icono"><Icono Nombre="buscar" /></span>
+            Buscar
+        </a>
+        <a href="/recetas/nueva" class="barra-nueva" aria-current="@Actual(Destino.Nueva)">
+            <span class="barra-icono"><Icono Nombre="mas" /></span>
+            Nueva
+        </a>
+        <a href="/favoritos" aria-current="@Actual(Destino.Favoritos)">
+            <span class="barra-icono"><Icono Nombre="corazon" /></span>
+            Favoritos
+        </a>
+        <a href="/mi-cuenta" aria-current="@Actual(Destino.Cuenta)">
+            <span class="barra-icono"><Icono Nombre="cuenta" /></span>
+            Mi cuenta
+        </a>
+    </nav>
+}
+
 @code {
+    private enum Destino
+    {
+        Ninguno,
+        Recetario,
+        Buscar,
+        Nueva,
+        Favoritos,
+        Cuenta
+    }
+
     private bool _haySesion;
-    private bool _menuAbierto;
 
     protected override async Task OnInitializedAsync()
     {
         // El estado avisa de sus cambios para que la cabecera se repinte al entrar
         // o al salir sin necesidad de recargar la página.
         Sesion.Cambio += AlCambiarLaSesion;
+
+        // El layout no se vuelve a crear al cambiar de página: sin esto, lo
+        // señalado en la navegación se quedaría en la primera que se abrió.
+        Navegacion.LocationChanged += AlCambiarDePagina;
 
         _haySesion = await Sesion.ObtenerTokenAsync() is { Length: > 0 };
     }
@@ -61,12 +105,42 @@
         await InvokeAsync(StateHasChanged);
     }
 
+    private void AlCambiarDePagina(object? remitente, LocationChangedEventArgs argumentos) =>
+        InvokeAsync(StateHasChanged);
+
     /// <summary>
-    /// Se cuelga de cada enlace del menú: en escritorio no hace nada visible
-    /// —el CSS ya mantiene la navegación en línea—, y en móvil cierra el panel
-    /// antes de que la navegación se complete.
+    /// <c>"page"</c> si ese destino es donde se está, o <c>null</c> para que el
+    /// atributo no se pinte.
     /// </summary>
-    private void CerrarMenu() => _menuAbierto = false;
+    private string? Actual(Destino destino) => destino == DestinoActual ? "page" : null;
+
+    /// <summary>
+    /// A qué destino pertenece la página abierta.
+    /// </summary>
+    /// <remarks>
+    /// A mano y no con <c>NavLink</c>: «Nueva» es <c>/recetas/nueva</c>, que
+    /// empieza igual que el recetario, y con coincidencia por prefijo quedarían
+    /// señalados los dos. La ficha y la edición de una receta sí cuentan como
+    /// recetario: es de donde se viene y a donde se vuelve.
+    /// </remarks>
+    private Destino DestinoActual
+    {
+        get
+        {
+            var ruta = Navegacion.ToBaseRelativePath(Navegacion.Uri).Split('?', '#')[0].Trim('/');
+
+            return ruta switch
+            {
+                "recetas/nueva" => Destino.Nueva,
+                "recetas" => Destino.Recetario,
+                _ when ruta.StartsWith("recetas/", StringComparison.Ordinal) => Destino.Recetario,
+                "buscar" => Destino.Buscar,
+                "favoritos" => Destino.Favoritos,
+                "mi-cuenta" => Destino.Cuenta,
+                _ => Destino.Ninguno
+            };
+        }
+    }
 
     private async Task CerrarSesionAsync()
     {
@@ -74,5 +148,9 @@
         Navegacion.NavigateTo("/");
     }
 
-    public void Dispose() => Sesion.Cambio -= AlCambiarLaSesion;
+    public void Dispose()
+    {
+        Sesion.Cambio -= AlCambiarLaSesion;
+        Navegacion.LocationChanged -= AlCambiarDePagina;
+    }
 }

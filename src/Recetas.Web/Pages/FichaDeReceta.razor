@@ -24,14 +24,54 @@
     else
     {
         <article class="receta">
+            @*
+                Portada en grande (050), pedida en tamaño mediano: la miniatura se
+                queda borrosa a este ancho, y el archivo entero es justo lo que la
+                022 dejó de descargar en cada apertura. Es un botón porque abre el
+                visor, igual que las miniaturas de la tira.
+
+                Sin fotos no hay ni portada ni hueco: la ficha tiene que verse
+                igual de terminada (`tech-stack.md`).
+            *@
+            @if (Portada is { } portada)
+            {
+                <button type="button" class="portada-de-receta" @ref="_portada"
+                        aria-label="Ver la foto @(IndiceDe(portada) + 1) a tamaño completo"
+                        @onclick="() => AbrirVisor(IndiceDe(portada))">
+                    <FotoDeReceta RecetaId="_receta.Id" FotoId="portada.Id" Tamano="TamanoDeFoto.Mediana" />
+                </button>
+            }
+
+            @* La tira solo con dos fotos o más: con una, repetiría debajo lo
+               mismo que ya se ve en grande. *@
+            @if (_receta.Fotos.Count > 1)
+            {
+                <section class="tira-de-fotos" aria-label="Fotos de la receta">
+                    @for (var posicion = 0; posicion < _receta.Fotos.Count; posicion++)
+                    {
+                        var indice = posicion;
+                        var foto = _receta.Fotos.ElementAt(indice);
+
+                        <button type="button" class="tira-foto"
+                                title="@(foto.EsPortada ? $"Ver la foto {indice + 1} (portada)" : $"Ver la foto {indice + 1}")"
+                                aria-label="Ver la foto @(indice + 1) a tamaño completo"
+                                @onclick="() => AbrirVisor(indice)">
+                            <FotoDeReceta RecetaId="_receta.Id" FotoId="foto.Id" Tamano="TamanoDeFoto.Miniatura" />
+                            @if (foto.EsPortada)
+                            {
+                                <span class="tira-foto-portada" title="Portada" aria-hidden="true">
+                                    <Icono Nombre="estrella" />
+                                </span>
+                            }
+                        </button>
+                    }
+                </section>
+            }
+
             <header>
                 <h1>@_receta.Nombre</h1>
                 <p class="meta">
                     @TextosDeEnumerado.DeTipo(_receta.TipoDePlato)
-                    @if (_receta.TiempoDePreparacion is { } minutos)
-                    {
-                        @($" · {minutos} min")
-                    }
                     @if (_receta.Visibilidad == "Publica")
                     {
                         <span class="marca marca-publica">Publicada</span>
@@ -54,15 +94,57 @@
             </header>
 
             @*
-                Disponible para cualquiera que pueda ver la receta, propia o
-                ajena: no es una acción de autor, es una forma de consultarla.
-                "no-imprimir" la esconde en la propia vista impresa, donde no
-                pinta nada un botón que no se puede pulsar en papel.
+                Lo que se mira antes de ponerse a cocinar —cuánto tarda, para
+                cuántos, cuánto hay que tener en casa—, junto y en grande. Tiempo
+                y raciones son opcionales: sin el dato no se pinta la casilla.
             *@
-            <button type="button" class="boton-accion no-imprimir" title="Imprimir receta"
-                    aria-label="Imprimir receta" @onclick="ImprimirAsync">
-                <Icono Nombre="imprimir" />
-            </button>
+            <dl class="datos-de-receta">
+                @if (_receta.TiempoDePreparacion is { } minutos)
+                {
+                    <div>
+                        <dt>Tiempo</dt>
+                        <dd>@minutos min</dd>
+                    </div>
+                }
+                @if (_receta.Raciones is { } racionesGuardadas)
+                {
+                    <div>
+                        <dt>Raciones</dt>
+                        <dd>@racionesGuardadas</dd>
+                    </div>
+                }
+                <div>
+                    <dt>Ingredientes</dt>
+                    <dd>@_receta.Ingredientes.Count</dd>
+                </div>
+            </dl>
+
+            @*
+                Favorito e imprimir: las dos acciones de quien lee, propia o
+                ajena la receta. Van antes de los ingredientes y no al final,
+                donde siguen las de autor.
+
+                El favorito, con texto y no solo un corazón: un corazón suelto se
+                lee como "me gusta", y esto no le cuenta nada a nadie.
+            *@
+            <section class="favorito">
+                <div class="acciones-fila">
+                    <button type="button"
+                            class="@(EsFavorita ? "boton boton-secundario boton-con-icono" : "boton boton-con-icono")"
+                            disabled="@_cambiandoFavorito"
+                            @onclick="AlternarFavoritoAsync">
+                        <Icono Nombre="corazon" />
+                        @(EsFavorita ? "Quitar de favoritos" : "Guardar en favoritos")
+                    </button>
+
+                    <button type="button" class="boton-accion boton-accion-con-texto" @onclick="ImprimirAsync">
+                        <Icono Nombre="imprimir" />
+                        <span>Imprimir</span>
+                    </button>
+                </div>
+
+                <p class="ayuda">Tus favoritos son privados: nadie más los ve.</p>
+            </section>
 
             @if (_aviso is not null)
             {
@@ -71,77 +153,82 @@
                 </div>
             }
 
-            @if (_receta.Fotos.Count > 0)
-            {
-                @*
-                    Miniaturas, no las fotos enteras. Antes la ficha descargaba
-                    cada archivo completo —y en base64, un 33 % más— solo para
-                    enseñar la receta. El visor es lo que permite que aquí quepan
-                    miniaturas sin perder la foto grande.
-                *@
-                <section class="tira-de-fotos" @ref="_tiraDeFotos" tabindex="-1">
-                    @for (var posicion = 0; posicion < _receta.Fotos.Count; posicion++)
-                    {
-                        var indice = posicion;
-                        var foto = _receta.Fotos.ElementAt(indice);
-
-                        <button type="button" class="tira-foto"
-                                title="@(foto.EsPortada ? $"Ver la foto {indice + 1} (portada)" : $"Ver la foto {indice + 1}")"
-                                aria-label="Ver la foto @(indice + 1) a tamaño completo"
-                                @onclick="() => AbrirVisor(indice)">
-                            <FotoDeReceta RecetaId="_receta.Id" FotoId="foto.Id" Miniatura="true" />
-                            @if (foto.EsPortada)
-                            {
-                                <span class="tira-foto-portada" title="Portada" aria-hidden="true">
-                                    <Icono Nombre="estrella" />
-                                </span>
-                            }
-                        </button>
-                    }
-                </section>
-            }
-
             <section>
-                <h2>Ingredientes</h2>
+                <div class="cabecera-de-seccion">
+                    <h2>Ingredientes</h2>
 
-                @if (_receta.Raciones is { } raciones)
-                {
-                    <div class="comensales">
-                        <label for="comensales">Para</label>
-                        <input id="comensales" type="number" min="1" max="100"
-                               value="@_racionesMostradas"
-                               @onchange="CambiarRacionesAsync"
-                               disabled="@_ajustando" />
-                        <span>@(_racionesMostradas == 1 ? "ración" : "raciones")</span>
-
-                        @if (_racionesMostradas != raciones)
-                        {
-                            <button type="button" class="boton-enlace" @onclick="() => AjustarAsync(raciones)">
-                                Volver a @raciones
-                            </button>
-                        }
-                    </div>
-
-                    @if (_racionesMostradas != raciones)
+                    @if (_receta.Raciones is not null && _racionesMostradas is { } mostradas)
                     {
-                        @* Que quede claro que esto no es lo que hay guardado: la
-                           elaboración sigue mencionando las cantidades originales. *@
-                        <p class="ayuda" role="status">
-                            Cantidades ajustadas. La receta está guardada para @raciones
-                            @(raciones == 1 ? "ración" : "raciones"), y los pasos siguen
-                            citando esas cifras.
-                        </p>
+                        @*
+                            Botones − y + además del campo, no en su lugar: con el
+                            dedo son más fáciles, pero pasar de 4 a 12 raciones
+                            serían ocho toques y ocho peticiones, y escribirlo es una.
+                        *@
+                        <div class="comensales">
+                            <label for="comensales">Para</label>
+
+                            <button type="button" class="boton-accion" title="Una ración menos"
+                                    aria-label="Una ración menos"
+                                    disabled="@(_ajustando || mostradas <= 1)"
+                                    @onclick="() => AjustarAsync(mostradas - 1)">
+                                <Icono Nombre="menos" />
+                            </button>
+
+                            <input id="comensales" type="number" min="1" max="100"
+                                   value="@mostradas"
+                                   @onchange="CambiarRacionesAsync"
+                                   disabled="@_ajustando" />
+
+                            <button type="button" class="boton-accion" title="Una ración más"
+                                    aria-label="Una ración más"
+                                    disabled="@(_ajustando || mostradas >= 100)"
+                                    @onclick="() => AjustarAsync(mostradas + 1)">
+                                <Icono Nombre="mas" />
+                            </button>
+
+                            <span>@(mostradas == 1 ? "ración" : "raciones")</span>
+                        </div>
                     }
+                </div>
+
+                @if (_receta.Raciones is { } raciones && _racionesMostradas != raciones)
+                {
+                    @* Que quede claro que esto no es lo que hay guardado: la
+                       elaboración sigue mencionando las cantidades originales. *@
+                    <p class="ayuda cantidades-ajustadas" role="status">
+                        Cantidades ajustadas. La receta está guardada para @raciones
+                        @(raciones == 1 ? "ración" : "raciones"), y los pasos siguen
+                        citando esas cifras.
+                        <button type="button" class="boton-enlace" @onclick="() => AjustarAsync(raciones)">
+                            Volver a @raciones
+                        </button>
+                    </p>
                 }
 
+                @*
+                    Cada ingrediente es una casilla (050): se va marcando lo que
+                    ya se ha echado. Casilla de verdad y no un botón, para que un
+                    lector de pantalla la anuncie como lo que es; la etiqueta
+                    entera es el área táctil.
+
+                    Es estado de esta pantalla y nada más: no se guarda.
+                *@
                 <ul class="ingredientes-lista">
-                    @foreach (var linea in _receta.Ingredientes)
+                    @for (var posicion = 0; posicion < _receta.Ingredientes.Count; posicion++)
                     {
+                        var indice = posicion;
+                        var linea = _receta.Ingredientes.ElementAt(indice);
+                        var marcado = _ingredientesMarcados.Contains(indice);
+
                         <li>
-                            <span class="cantidad">
-                                @TextosDeEnumerado.DeCantidad(linea.Cantidad) @TextosDeEnumerado.DeUnidad(linea.Unidad, linea.Cantidad)
-                            </span>
-                            <span class="ingrediente-nombre">@linea.Nombre</span>
+                            <label class="@(marcado ? "linea-de-ingrediente linea-marcada" : "linea-de-ingrediente")">
+                                <input type="checkbox" checked="@marcado"
+                                       @onchange="argumentos => MarcarIngrediente(indice, argumentos.Value is true)" />
+                                <span class="ingrediente-nombre">@linea.Nombre</span>
+                                <span class="cantidad">
+                                    @TextosDeEnumerado.DeCantidad(linea.Cantidad) @TextosDeEnumerado.DeUnidad(linea.Unidad, linea.Cantidad)
+                                </span>
+                            </label>
                         </li>
                     }
                 </ul>
@@ -149,74 +236,78 @@
 
             <section>
                 <h2>Elaboración</h2>
-                @* Un párrafo por línea: la API guarda la elaboración como texto y
-                   partir en pasos es decisión de presentación. *@
-                @foreach (var paso in _receta.Elaboracion.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-                {
-                    <p class="paso">@paso.Trim()</p>
+                @*
+                    Un paso por párrafo: la API guarda la elaboración como texto y
+                    partirla es decisión de presentación. Numerados (050) para
+                    poder retomar el hilo al levantar la vista de la sartén, salvo
+                    que el autor ya los numerara a mano.
+                *@
+                @{
+                    var elaboracion = PasosDeElaboracion.De(_receta.Elaboracion);
                 }
-            </section>
 
-            @*
-                El favorito va antes de las acciones de autor y fuera de ellas:
-                está para todo el que pueda ver la receta, incluida la propia.
-                Con texto y no solo un corazón: un corazón suelto se lee como "me
-                gusta", y esto no le cuenta nada a nadie.
-            *@
-            <section class="favorito">
-                <button type="button"
-                        class="@(EsFavorita ? "boton boton-secundario" : "boton")"
-                        disabled="@_cambiandoFavorito"
-                        @onclick="AlternarFavoritoAsync">
-                    @(EsFavorita ? "Quitar de favoritos" : "Guardar en favoritos")
-                </button>
-
-                <p class="ayuda">Tus favoritos son privados: nadie más los ve.</p>
+                @if (elaboracion.SeNumeran)
+                {
+                    @* `role="list"`: el número lo pinta el CSS, y sin viñeta nativa
+                       Safari deja de anunciar la lista como lista. *@
+                    <ol class="pasos" role="list">
+                        @foreach (var paso in elaboracion.Pasos)
+                        {
+                            <li class="paso">@paso</li>
+                        }
+                    </ol>
+                }
+                else
+                {
+                    @foreach (var paso in elaboracion.Pasos)
+                    {
+                        <p class="paso">@paso</p>
+                    }
+                }
             </section>
 
             @if (EsMia)
             {
                 @*
-                    Acciones como iconos. Cada botón lleva `title` para que al
-                    pasar el ratón se vea qué hace, y `aria-label` para que un
-                    lector de pantalla lo anuncie: sin texto visible, esas dos
-                    cosas son lo único que da significado al botón.
+                    Acciones de autor, cada una con su icono y su nombre (050).
+                    Antes eran iconos solos, que dependían del `title` para
+                    saber qué hacían: en un móvil no hay ratón que pasar.
                 *@
                 <section class="acciones">
                     <h2 class="solo-lectores">Acciones</h2>
 
                     <div class="acciones-fila">
-                        <a class="boton-accion" href="@($"/recetas/{Id}/editar")"
-                           title="Editar receta" aria-label="Editar receta">
+                        <a class="boton-accion boton-accion-con-texto" href="@($"/recetas/{Id}/editar")">
                             <Icono Nombre="lapiz" />
+                            <span>Editar</span>
                         </a>
 
-                        <label class="boton-accion subir-foto"
-                               title="@(_subiendoFoto ? "Subiendo la foto…" : "Añadir foto")"
-                               aria-label="Añadir foto">
+                        <label class="boton-accion boton-accion-con-texto subir-foto">
                             <Icono Nombre="camara" />
+                            <span>@(_subiendoFoto ? "Subiendo la foto…" : "Añadir foto")</span>
                             <InputFile OnChange="SubirFotoAsync" accept="image/*" disabled="@_subiendoFoto" />
                         </label>
 
                         @if (_receta.Visibilidad == "Publica")
                         {
-                            <button type="button" class="boton-accion boton-accion-activo"
-                                    title="Dejar de compartir" aria-label="Dejar de compartir"
+                            <button type="button" class="boton-accion boton-accion-con-texto boton-accion-activo"
                                     @onclick="DespublicarAsync">
                                 <Icono Nombre="no-compartir" />
+                                <span>Dejar de compartir</span>
                             </button>
                         }
                         else
                         {
-                            <button type="button" class="boton-accion"
-                                    title="Compartir receta" aria-label="Compartir receta"
+                            <button type="button" class="boton-accion boton-accion-con-texto"
                                     @onclick="PublicarAsync">
                                 <Icono Nombre="compartir" />
+                                <span>Compartir</span>
                             </button>
                         }
 
-                        <Confirmacion Texto="Borrar receta"
+                        <Confirmacion Texto="Borrar"
                                       Icono="papelera"
+                                      ConTexto="true"
                                       Pregunta="¿Borrar esta receta y sus fotos? No se puede deshacer."
                                       AlConfirmar="BorrarRecetaAsync" />
                     </div>
@@ -334,10 +425,49 @@
 
     private bool _cambiandoFavorito;
 
+    /// <summary>
+    /// Posiciones de los ingredientes tachados (050). Por posición y no por
+    /// nombre: es lo que no cambia cuando se ajustan las raciones, y una receta
+    /// puede repetir un ingrediente.
+    /// </summary>
+    private readonly HashSet<int> _ingredientesMarcados = [];
+
+    /// <summary>La receta a la que pertenecen las marcas de arriba.</summary>
+    private Guid _recetaDeLasMarcas;
+
+    /// <summary>
+    /// La foto que encabeza la ficha: la que el servidor marca como portada, o
+    /// la primera si ninguna lo dice.
+    /// </summary>
+    private FotoRespuesta? Portada =>
+        _receta?.Fotos.FirstOrDefault(foto => foto.EsPortada) ?? _receta?.Fotos.FirstOrDefault();
+
+    private int IndiceDe(FotoRespuesta foto) =>
+        _receta is null ? 0 : _receta.Fotos.ToList().FindIndex(otra => otra.Id == foto.Id);
+
+    private void MarcarIngrediente(int indice, bool marcado)
+    {
+        if (marcado)
+        {
+            _ingredientesMarcados.Add(indice);
+        }
+        else
+        {
+            _ingredientesMarcados.Remove(indice);
+        }
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         _cargando = true;
         _aviso = null;
+
+        // Las marcas son de una receta concreta: al abrir otra no se heredan.
+        if (_recetaDeLasMarcas != Id)
+        {
+            _ingredientesMarcados.Clear();
+            _recetaDeLasMarcas = Id;
+        }
 
         (_resultado, _receta) = await Api.ObtenerRecetaAsync(Id);
         _racionesMostradas = _receta?.RacionesMostradas;
@@ -476,7 +606,7 @@
 
     // ---------------------------------------------------------------- Visor
 
-    private ElementReference _tiraDeFotos;
+    private ElementReference _portada;
     private bool _visorAbierto;
     private int _fotoEnElVisor;
 
@@ -487,15 +617,20 @@
     }
 
     /// <summary>
-    /// Al cerrar, el foco vuelve a la tira. Si no, quien navega con el teclado se
-    /// queda con el foco en el cuerpo del documento y tiene que recorrer la página
-    /// entera para volver a donde estaba.
+    /// Al cerrar, el foco vuelve a la portada. Si no, quien navega con el teclado
+    /// se queda con el foco en el cuerpo del documento y tiene que recorrer la
+    /// página entera para volver a donde estaba.
     /// </summary>
     private async Task CerrarVisorAsync()
     {
         _visorAbierto = false;
 
-        await _tiraDeFotos.FocusAsync();
+        // Si se ha borrado la última foto desde el visor, ya no hay portada a
+        // la que devolver el foco.
+        if (_receta is { Fotos.Count: > 0 })
+        {
+            await _portada.FocusAsync();
+        }
     }
 
     private async Task BorrarRecetaAsync()

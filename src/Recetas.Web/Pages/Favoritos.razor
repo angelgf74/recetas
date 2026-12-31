@@ -7,71 +7,56 @@
 <PageTitle>Mis favoritos · Recetas</PageTitle>
 
 <RutaProtegida>
-    <div class="cabecera-de-pagina">
-        <h1>Mis favoritos</h1>
-    </div>
-
-    @if (_cargando)
-    {
-        <p class="ayuda">Cargando…</p>
-    }
-    else if (_resultado is { Correcta: false })
-    {
-        <div class="aviso aviso-error" role="alert">@_resultado.Mensaje</div>
-    }
-    else if (_recetas is { Count: 0 })
-    {
-        <div class="vacio">
-            <p>Todavía no has guardado ninguna receta en favoritos.</p>
-            <p class="ayuda">
-                Cuando encuentres una receta a la que quieras volver —tuya o compartida
-                por otra persona—, guárdala desde su ficha. Solo la ves tú.
-            </p>
-            <a class="boton" href="/buscar">Buscar recetas</a>
+    <div class="pagina-ancha">
+        <div class="cabecera-de-pagina">
+            <h1>Mis favoritos</h1>
         </div>
-    }
-    else
-    {
-        @* Sin marca de "favorita" en cada tarjeta: aquí lo son todas. *@
-        <ul class="lista-de-recetas">
-            @foreach (var receta in _recetas!)
-            {
-                <li>
-                    <a href="@($"/recetas/{receta.Id}")">
-                        <PortadaDeReceta RecetaId="receta.Id" FotoId="receta.FotoDePortadaId" />
-                        <span class="datos">
-                            <span class="nombre">@receta.Nombre</span>
-                            <span class="meta">
-                                <span>@TextosDeEnumerado.DeTipo(receta.TipoDePlato)</span>
-                                @if (receta.TiempoDePreparacion is { } minutos)
-                                {
-                                    <span class="meta-tiempo">
-                                        <Icono Nombre="reloj" />
-                                        @minutos min
-                                    </span>
-                                }
-                                @if (!receta.EsMia)
-                                {
-                                    <span class="marca">De otra persona</span>
-                                }
-                            </span>
-                        </span>
-                        <span class="flecha" aria-hidden="true">
-                            <Icono Nombre="siguiente" />
-                        </span>
-                    </a>
-                </li>
-            }
-        </ul>
 
-        @* Lo que falta también hay que explicarlo: una receta ajena que su autor
-           deja de compartir desaparece de aquí sin avisar, y sin esta línea
-           parecería que se ha perdido la marca. *@
-        <p class="ayuda">
-            Si una receta compartida por otra persona deja de estar pública, no aparece
-            en esta lista mientras siga así.
-        </p>
-    }
+        @if (_cargando)
+        {
+            <p class="ayuda">Cargando…</p>
+        }
+        else if (_resultado is { Correcta: false })
+        {
+            <div class="aviso aviso-error" role="alert">@_resultado.Mensaje</div>
+        }
+        else if (_recetas is { Count: 0 })
+        {
+            <div class="vacio">
+                <p>Todavía no has guardado ninguna receta en favoritos.</p>
+                <p class="ayuda">
+                    Cuando encuentres una receta a la que quieras volver —tuya o compartida
+                    por otra persona—, guárdala desde su ficha. Solo la ves tú.
+                </p>
+                <a class="boton" href="/buscar">Buscar recetas</a>
+            </div>
+        }
+        else
+        {
+            @* Sin marca de "favorita" en cada tarjeta: aquí lo son todas. *@
+            <ul class="lista-de-recetas">
+                @foreach (var receta in _recetas!)
+                {
+                    <TarjetaDeReceta Receta="receta">
+                        <Marcas>
+                            @if (!receta.EsMia)
+                            {
+                                <span class="marca">De otra persona</span>
+                            }
+                        </Marcas>
+                    </TarjetaDeReceta>
+                }
+            </ul>
+
+            @* Lo que falta también hay que explicarlo: una receta ajena que su autor
+               deja de compartir desaparece de aquí sin avisar, y sin esta línea
+               parecería que se ha perdido la marca. *@
+            <p class="ayuda">
+                Si una receta compartida por otra persona deja de estar pública, no aparece
+                en esta lista mientras siga así.
+            </p>
+        }
+    </div>
 </RutaProtegida>
 
 @code {
