@@ -106,12 +106,12 @@ constructor.Services
 constructor.Services.AddAuthorization();
 
 // La web WebAssembly se sirve desde otro origen, así que necesita CORS explícito.
-const string PoliticaDeLaWeb = "web";
+const string politicaDeLaWeb = "web";
 var origenesPermitidos = constructor.Configuration
     .GetSection("Cors:Origenes").Get<string[]>() ?? ["http://localhost:5200"];
 
 constructor.Services.AddCors(opciones =>
-    opciones.AddPolicy(PoliticaDeLaWeb, politica => politica
+    opciones.AddPolicy(politicaDeLaWeb, politica => politica
         .WithOrigins(origenesPermitidos)
         .AllowAnyHeader()
         .AllowAnyMethod()));
@@ -153,7 +153,7 @@ aplicacion.Services.GetRequiredService<IAlmacenDeFotos>();
 // autenticación, logs) debe ver ya la IP y el esquema reales.
 aplicacion.UseForwardedHeaders();
 
-aplicacion.UseCors(PoliticaDeLaWeb);
+aplicacion.UseCors(politicaDeLaWeb);
 aplicacion.UseRateLimiter();
 aplicacion.UseAuthentication();
 aplicacion.UseAuthorization();

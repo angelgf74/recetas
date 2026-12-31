@@ -40,7 +40,7 @@ public class ExportarDatosTests(ApiConPostgresFixture api) : IClassFixture<ApiCo
         // Las tres piezas que promete la spec.
         Assert.NotNull(paquete.GetEntry("datos.json"));
         Assert.NotNull(paquete.GetEntry("LEEME.txt"));
-        Assert.Single(paquete.Entries.Where(e => e.FullName.StartsWith("fotos/")));
+        Assert.Single(paquete.Entries, e => e.FullName.StartsWith("fotos/"));
 
         var datos = await LeerDatosAsync(paquete);
 
@@ -81,7 +81,7 @@ public class ExportarDatosTests(ApiConPostgresFixture api) : IClassFixture<ApiCo
 
         // Y tampoco la foto de Bruno, que es lo que se colaría si la exportación
         // preguntara por lo visible en vez de por lo propio.
-        Assert.Empty(paquete.Entries.Where(e => e.FullName.StartsWith("fotos/")));
+        Assert.DoesNotContain(paquete.Entries, e => e.FullName.StartsWith("fotos/"));
     }
 
     [Fact]
