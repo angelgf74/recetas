@@ -21,6 +21,17 @@
     <PackageReference Include="Sdcb.OpenCvSharp4.mini.runtime.linux-x64" Version="4.11.0.35" />
     <PackageReference Include="Sdcb.PaddleInference.runtime.linux-x64.mkl" Version="3.3.1.70" />
     <PackageReference Include="Sdcb.PaddleInference.runtime.win64.mkl" Version="3.3.1.70" />
+    <!-- Sdcb.PaddleOCR arrastra YamlDotNet 16.3.0, que NuGet marca con una
+         vulnerabilidad de gravedad alta (GHSA-r5w3-c3gf-w53h, CVE-2026-142212:
+         un YAML manipulado tumba el proceso en YamlStream.Load). No se fuerza
+         la versión corregida, la 18.1.2: está dos versiones mayores más allá
+         de la que pide la biblioteca y puede romper «importar desde foto».
+         Aquí no es alcanzable: el único YAML que se lee es el inference.yml
+         incrustado en el paquete del modelo (LocalFullModels.LatinV5, en
+         Ocr/ReconocedorDeTextoPaddleOcr.cs); la foto del usuario no pasa por
+         ahí. Hay que revisarlo si Sdcb.PaddleOCR sube su dependencia (la 3.3.2
+         sigue en la 16.3.0) o si alguna vez se cargan modelos desde una
+         carpeta, que también leen YAML (049). -->
     <PackageReference Include="Sdcb.PaddleOCR" Version="3.3.1" />
     <PackageReference Include="Sdcb.PaddleOCR.Models.Local" Version="3.3.1" />
     <!-- Sdcb.PaddleOCR.Models.Local 3.3.1 solo exige LocalV5 ">= 3.0.0", y sin
