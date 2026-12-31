@@ -17,7 +17,7 @@
 else if (_fallo)
 {
     <div class="@Clase foto-rota" role="img" aria-label="La foto no se ha podido cargar">
-        @if (!Miniatura)
+        @if (Tamano != TamanoDeFoto.Miniatura)
         {
             <span>No se ha podido cargar</span>
         }
@@ -36,29 +36,51 @@ else
     public Guid FotoId { get; set; }
 
     /// <summary>
-    /// Pedir la versión reducida en lugar del archivo completo. Lo usan los
-    /// listados; la ficha sigue mostrando la foto entera.
+    /// Qué versión se pide. Por defecto la entera, que es la que quiere el
+    /// visor; los listados piden la miniatura y la portada de la ficha, la
+    /// mediana (050).
     /// </summary>
     [Parameter]
-    public bool Miniatura { get; set; }
+    public TamanoDeFoto Tamano { get; set; } = TamanoDeFoto.Completa;
 
     /// <summary>
-    /// El hueco de la miniatura se reserva aunque la imagen aún no esté, para que
-    /// la tarjeta no dé un salto al terminar de cargar.
+    /// El hueco se reserva aunque la imagen aún no esté, para que ni la tarjeta
+    /// ni la ficha den un salto al terminar de cargar.
     /// </summary>
-    private string Clase => Miniatura ? "foto foto-miniatura" : "foto";
+    private string Clase => Tamano switch
+    {
+        TamanoDeFoto.Miniatura => "foto foto-miniatura",
+        TamanoDeFoto.Mediana => "foto foto-portada",
+        _ => "foto"
+    };
 
     private string? _datos;
     private bool _fallo;
 
+    // Lo que hay pintado. Sin esto, cada repintado del padre —marcar un
+    // ingrediente en la ficha, por ejemplo— volvería a descargar la foto y la
+    // haría parpadear.
+    private (Guid Receta, Guid Foto, TamanoDeFoto Tamano)? _pintada;
+
     protected override async Task OnParametersSetAsync()
     {
+        var pedida = (RecetaId, FotoId, Tamano);
+
+        if (_pintada == pedida)
+        {
+            return;
+        }
+
+        _pintada = pedida;
         _datos = null;
         _fallo = false;
 
-        _datos = Miniatura
-            ? await Api.DescargarMiniaturaAsync(RecetaId, FotoId)
-            : await Api.DescargarFotoAsync(RecetaId, FotoId);
+        _datos = Tamano switch
+        {
+            TamanoDeFoto.Miniatura => await Api.DescargarMiniaturaAsync(RecetaId, FotoId),
+            TamanoDeFoto.Mediana => await Api.DescargarFotoMedianaAsync(RecetaId, FotoId),
+            _ => await Api.DescargarFotoAsync(RecetaId, FotoId)
+        };
 
         _fallo = _datos is null;
     }

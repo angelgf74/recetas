@@ -2,7 +2,6 @@
    grandes simplemente se queda centrada en lugar de estirarse. */
 
 .cabecera {
-    position: relative; /* ancla el menú desplegable de móvil */
     display: flex;
     align-items: center;
     min-height: var(--altura-tactil);
@@ -18,10 +17,10 @@
     text-decoration: none;
 }
 
-/* Agrupa el botón de ayuda con el menú/navegación a la derecha de la marca.
-   El margen automático vive aquí, no en `.boton-menu` ni en `.navegacion`:
-   dos elementos con `margin-left: auto` a la vez repartirían el hueco entre
-   ambos en lugar de empujar el grupo entero contra el borde. */
+/* Lo que va a la derecha de la marca: la navegación en línea (solo en ancho),
+   la ayuda y «Salir». El margen automático vive aquí y no en cada pieza: dos
+   elementos con `margin-left: auto` a la vez se repartirían el hueco en lugar
+   de empujar el grupo entero contra el borde. */
 .cabecera-acciones {
     display: flex;
     align-items: center;
@@ -36,8 +35,26 @@
     padding: var(--espacio-6) var(--espacio-4) var(--espacio-7);
 }
 
+/* Los listados piden más ancho que el texto (050). Lo decide la página con
+   un contenedor `.pagina-ancha`, no el layout con una lista de rutas: así una
+   pantalla nueva no tiene que acordarse de apuntarse en ningún sitio. */
+.contenido:has(.pagina-ancha) {
+    max-width: var(--ancho-listado);
+}
+
+/* Con sesión, en móvil hay una barra fija al pie: sin este relleno taparía lo
+   último de cada página. `env()` suma la franja del gesto de inicio. */
+.contenido-con-barra {
+    padding-bottom: calc(var(--altura-barra) + var(--espacio-6) + env(safe-area-inset-bottom, 0px));
+}
+
 @media (min-width: 40rem) {
     .contenido {
         padding-top: var(--espacio-7);
+    }
+
+    /* Sin barra, el relleno de siempre. */
+    .contenido-con-barra {
+        padding-bottom: var(--espacio-7);
     }
 }

@@ -7,112 +7,102 @@
 <PageTitle>Buscar · Recetas</PageTitle>
 
 <RutaProtegida>
-    <h1>Buscar recetas</h1>
-    <p class="ayuda">Busca en tu recetario y en lo que han compartido otros.</p>
+    <div class="pagina-ancha">
+        <h1>Buscar recetas</h1>
+        <p class="ayuda">Busca en tu recetario y en lo que han compartido otros.</p>
 
-    <form class="buscador" @onsubmit="BuscarAsync" @onsubmit:preventDefault>
-        <div class="campo">
-            <label for="nombre">Nombre</label>
-            <input id="nombre" type="search" @bind="_nombre" placeholder="tortilla, gazpacho…" />
-        </div>
-
-        <div class="campo">
-            <label for="ingredientes">Ingredientes</label>
-            <input id="ingredientes" type="search" @bind="_ingredientes"
-                   placeholder="tomate, albahaca" />
-            <p class="ayuda">Separados por comas. Se buscan recetas que lleven <strong>todos</strong>.</p>
-        </div>
-
-        <div class="campo">
-            <label for="tengo">Lo que tienes</label>
-            <input id="tengo" type="search" @bind="_tengo"
-                   placeholder="patata, huevo" />
-            <p class="ayuda">
-                Separados por comas. No filtra: ordena primero las recetas a las
-                que menos les falta.
-            </p>
-        </div>
-
-        <div class="campo">
-            <label for="etiquetas">Etiquetas</label>
-            <input id="etiquetas" type="search" @bind="_etiquetas"
-                   placeholder="rápido, sin gluten" />
-            <p class="ayuda">Separadas por comas. Se buscan recetas que lleven <strong>todas</strong>.</p>
-        </div>
-
-        <div class="campo">
-            <label for="tiempo-maximo">Listo en máximo (minutos)</label>
-            <input id="tiempo-maximo" type="number" min="1" max="600" @bind="_tiempoMaximo" />
-            <p class="ayuda">
-                Opcional. Descarta las recetas más lentas, y las que no dicen cuánto tardan.
-            </p>
-        </div>
-
-        <div class="campo">
-            <label for="tipo">Tipo de plato</label>
-            <select id="tipo" @bind="_tipo">
-                <option value="">Cualquiera</option>
-                <option value="Entrante">Entrante</option>
-                <option value="PrimerPlato">Primer plato</option>
-                <option value="PlatoPrincipal">Plato principal</option>
-                <option value="Guarnicion">Guarnición</option>
-                <option value="Postre">Postre</option>
-                <option value="Bebida">Bebida</option>
-                <option value="Salsa">Salsa</option>
-            </select>
-        </div>
-
-        <button type="submit" class="boton" disabled="@_buscando">
-            @(_buscando ? "Buscando…" : "Buscar")
-        </button>
-    </form>
-
-    @if (_resultado is { Correcta: false })
-    {
-        <div class="aviso aviso-error" role="alert">@_resultado.Mensaje</div>
-    }
-    else if (_resultados is not null)
-    {
-        @if (_resultados.Count == 0)
-        {
-            @* Sin resultados se dice, en lugar de dejar la pantalla en blanco. *@
-            <div class="vacio">
-                <p>No hay ninguna receta que cumpla eso.</p>
-                <p class="ayuda">Prueba con menos criterios o con otro ingrediente.</p>
+        <form class="buscador" @onsubmit="BuscarAsync" @onsubmit:preventDefault>
+            <div class="campo">
+                <label for="nombre">Nombre</label>
+                <input id="nombre" type="search" @bind="_nombre" placeholder="tortilla, gazpacho…" />
             </div>
-        }
-        else
-        {
-            <p class="ayuda" role="status">
-                @_resultados.Count @(_resultados.Count == 1 ? "receta" : "recetas").
-            </p>
 
-            <ul class="lista-de-recetas">
-                @foreach (var receta in _resultados)
-                {
-                    <li>
-                        <a href="@($"/recetas/{receta.Id}")">
-                            <PortadaDeReceta RecetaId="receta.Id" FotoId="receta.FotoDePortadaId" />
-                            <span class="datos">
-                                <span class="nombre">@receta.Nombre</span>
-                                <span class="meta">
-                                    <span>@TextosDeEnumerado.DeTipo(receta.TipoDePlato)</span>
-                                    @if (receta.TiempoDePreparacion is { } minutos)
-                                    {
-                                        <span class="meta-tiempo">
-                                            <Icono Nombre="reloj" />
-                                            @minutos min
-                                        </span>
-                                    }
-                                    @if (!receta.EsMia)
-                                    {
-                                        <span class="marca">De otra persona</span>
-                                    }
-                                    else if (receta.Visibilidad == "Publica")
-                                    {
-                                        <span class="marca marca-publica">Publicada</span>
-                                    }
-                                </span>
+            <div class="campo">
+                <label for="ingredientes">Ingredientes</label>
+                <input id="ingredientes" type="search" @bind="_ingredientes"
+                       placeholder="tomate, albahaca" />
+                <p class="ayuda">Separados por comas. Se buscan recetas que lleven <strong>todos</strong>.</p>
+            </div>
+
+            <div class="campo">
+                <label for="tengo">Lo que tienes</label>
+                <input id="tengo" type="search" @bind="_tengo"
+                       placeholder="patata, huevo" />
+                <p class="ayuda">
+                    Separados por comas. No filtra: ordena primero las recetas a las
+                    que menos les falta.
+                </p>
+            </div>
+
+            <div class="campo">
+                <label for="etiquetas">Etiquetas</label>
+                <input id="etiquetas" type="search" @bind="_etiquetas"
+                       placeholder="rápido, sin gluten" />
+                <p class="ayuda">Separadas por comas. Se buscan recetas que lleven <strong>todas</strong>.</p>
+            </div>
+
+            <div class="campo">
+                <label for="tiempo-maximo">Listo en máximo (minutos)</label>
+                <input id="tiempo-maximo" type="number" min="1" max="600" @bind="_tiempoMaximo" />
+                <p class="ayuda">
+                    Opcional. Descarta las recetas más lentas, y las que no dicen cuánto tardan.
+                </p>
+            </div>
+
+            <div class="campo">
+                <label for="tipo">Tipo de plato</label>
+                <select id="tipo" @bind="_tipo">
+                    <option value="">Cualquiera</option>
+                    <option value="Entrante">Entrante</option>
+                    <option value="PrimerPlato">Primer plato</option>
+                    <option value="PlatoPrincipal">Plato principal</option>
+                    <option value="Guarnicion">Guarnición</option>
+                    <option value="Postre">Postre</option>
+                    <option value="Bebida">Bebida</option>
+                    <option value="Salsa">Salsa</option>
+                </select>
+            </div>
+
+            <button type="submit" class="boton" disabled="@_buscando">
+                @(_buscando ? "Buscando…" : "Buscar")
+            </button>
+        </form>
+
+        @if (_resultado is { Correcta: false })
+        {
+            <div class="aviso aviso-error" role="alert">@_resultado.Mensaje</div>
+        }
+        else if (_resultados is not null)
+        {
+            @if (_resultados.Count == 0)
+            {
+                @* Sin resultados se dice, en lugar de dejar la pantalla en blanco. *@
+                <div class="vacio">
+                    <p>No hay ninguna receta que cumpla eso.</p>
+                    <p class="ayuda">Prueba con menos criterios o con otro ingrediente.</p>
+                </div>
+            }
+            else
+            {
+                <p class="ayuda" role="status">
+                    @_resultados.Count @(_resultados.Count == 1 ? "receta" : "recetas").
+                </p>
+
+                <ul class="lista-de-recetas">
+                    @foreach (var receta in _resultados)
+                    {
+                            <TarjetaDeReceta Receta="receta">
+                            <Marcas>
+                                @if (!receta.EsMia)
+                                {
+                                    <span class="marca">De otra persona</span>
+                                }
+                                else if (receta.Visibilidad == "Publica")
+                                {
+                                    <span class="marca marca-publica">Publicada</span>
+                                }
+                            </Marcas>
+                            <ChildContent>
                                 @if (receta.IngredientesQueFaltan is { } faltan)
                                 {
                                     <span class="ayuda">
@@ -121,24 +111,21 @@
                                             : $"Te faltan {faltan} de {receta.IngredientesTotales}")
                                     </span>
                                 }
-                            </span>
-                            <span class="flecha" aria-hidden="true">
-                                <Icono Nombre="siguiente" />
-                            </span>
-                        </a>
-                    </li>
-                }
-            </ul>
+                            </ChildContent>
+                        </TarjetaDeReceta>
+                    }
+                </ul>
 
-            @if (_hayMas)
-            {
-                <button type="button" class="boton boton-secundario" disabled="@_cargandoMas"
-                        @onclick="CargarMasAsync">
-                    @(_cargandoMas ? "Cargando…" : "Cargar más")
-                </button>
+                @if (_hayMas)
+                {
+                    <button type="button" class="boton boton-secundario" disabled="@_cargandoMas"
+                            @onclick="CargarMasAsync">
+                        @(_cargandoMas ? "Cargando…" : "Cargar más")
+                    </button>
+                }
             }
         }
-    }
+    </div>
 </RutaProtegida>
 
 @code {

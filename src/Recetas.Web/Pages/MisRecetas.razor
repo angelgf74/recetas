@@ -7,70 +7,106 @@
 <PageTitle>Mi recetario · Recetas</PageTitle>
 
 <RutaProtegida>
-    <div class="cabecera-de-pagina">
-        <h1>Mi recetario</h1>
-        <a class="boton" href="/recetas/nueva">Nueva receta</a>
-    </div>
-
-    @if (_cargando)
-    {
-        <p class="ayuda">Cargando…</p>
-    }
-    else if (_resultado is { Correcta: false })
-    {
-        <div class="aviso aviso-error" role="alert">@_resultado.Mensaje</div>
-    }
-    else if (_recetas is { Count: 0 })
-    {
-        @* Un recetario vacío explica qué hacer, en lugar de dejar una lista en blanco. *@
-        <div class="vacio">
-            <p>Todavía no has guardado ninguna receta.</p>
-            <p class="ayuda">
-                Empieza por esa que haces de memoria: cuando la busques dentro de seis meses,
-                lo agradecerás.
-            </p>
-            <a class="boton" href="/recetas/nueva">Crear la primera</a>
+    <div class="pagina-ancha">
+        <div class="cabecera-de-pagina">
+            <h1>Mi recetario</h1>
+            <a class="boton boton-nueva-receta" href="/recetas/nueva">Nueva receta</a>
         </div>
-    }
-    else
-    {
-        <ul class="lista-de-recetas">
-            @foreach (var receta in _recetas!)
+
+        @if (_cargando)
+        {
+            <p class="ayuda">Cargando…</p>
+        }
+        else if (_resultado is { Correcta: false })
+        {
+            <div class="aviso aviso-error" role="alert">@_resultado.Mensaje</div>
+        }
+        else if (_recetas is { Count: 0 })
+        {
+            @* Un recetario vacío explica qué hacer, en lugar de dejar una lista en blanco. *@
+            <div class="vacio">
+                <p>Todavía no has guardado ninguna receta.</p>
+                <p class="ayuda">
+                    Empieza por esa que haces de memoria: cuando la busques dentro de seis meses,
+                    lo agradecerás.
+                </p>
+                <a class="boton" href="/recetas/nueva">Crear la primera</a>
+            </div>
+        }
+        else
+        {
+            @*
+                Filtro por tipo de plato (050). Solo los tipos que hay: siete
+                botones fijos dejarían la mayoría sin resultados en un recetario
+                pequeño. Y solo con dos o más, porque con uno no puede cambiar nada.
+
+                `aria-pressed` y no pestañas: no cambia de página, deja a la vista
+                una parte de la misma lista.
+            *@
+            @if (TiposPresentes.Count > 1)
             {
-                <li>
-                    <a href="@($"/recetas/{receta.Id}")">
-                        <PortadaDeReceta RecetaId="receta.Id" FotoId="receta.FotoDePortadaId" />
-                        <span class="datos">
-                            <span class="nombre">@receta.Nombre</span>
-                            <span class="meta">
-                                <span>@TextosDeEnumerado.DeTipo(receta.TipoDePlato)</span>
-                                @if (receta.TiempoDePreparacion is { } minutos)
-                                {
-                                    <span class="meta-tiempo">
-                                        <Icono Nombre="reloj" />
-                                        @minutos min
-                                    </span>
-                                }
-                                @if (receta.Visibilidad == "Publica")
-                                {
-                                    <span class="marca marca-publica">Publicada</span>
-                                }
-                            </span>
-                        </span>
-                        <span class="flecha" aria-hidden="true">
-                            <Icono Nombre="siguiente" />
-                        </span>
-                    </a>
-                </li>
+                <div class="filtro-de-tipos" role="group" aria-label="Filtrar por tipo de plato">
+                    <button type="button" class="filtro" aria-pressed="@(_tipo is null ? "true" : "false")"
+                            @onclick="() => _tipo = null">
+                        Todas
+                    </button>
+
+                    @foreach (var tipo in TiposPresentes)
+                    {
+                        <button type="button" class="filtro" aria-pressed="@(_tipo == tipo ? "true" : "false")"
+                                @onclick="() => _tipo = tipo">
+                            @TextosDeEnumerado.DeTipo(tipo)
+                        </button>
+                    }
+                </div>
             }
-        </ul>
-    }
+
+            <ul class="lista-de-recetas">
+                @foreach (var receta in RecetasVisibles)
+                {
+                    <TarjetaDeReceta @key="receta.Id" Receta="receta">
+                        <Marcas>
+                            @if (receta.Visibilidad == "Publica")
+                            {
+                                <span class="marca marca-publica">Publicada</span>
+                            }
+                        </Marcas>
+                    </TarjetaDeReceta>
+                }
+            </ul>
+        }
+    </div>
 </RutaProtegida>
 
 @code {
+    /// <summary>
+    /// El orden del menú, que es el criterio del enumerado del dominio
+    /// (`tech-stack.md`). El de llegada de las recetas es por fecha, y movería
+    /// los botones de sitio cada vez que se edita una.
+    /// </summary>
+    private static readonly string[] OrdenDelMenu =
+        ["Entrante", "PrimerPlato", "PlatoPrincipal", "Guarnicion", "Postre", "Bebida", "Salsa"];
+
     private List<ResumenDeReceta>? _recetas;
     private ResultadoDeLlamada? _resultado;
     private bool _cargando = true;
+
+    /// <summary>Tipo elegido en el filtro, o <c>null</c> para «Todas».</summary>
+    private string? _tipo;
+
+    private List<string> TiposPresentes =>
+        (_recetas ?? [])
+            .Select(receta => receta.TipoDePlato)
+            .Distinct()
+            // Un tipo que esta versión de la web no conozca va al final, pero
+            // sale: esconderlo dejaría recetas que solo se ven con «Todas».
+            .OrderBy(tipo => Array.IndexOf(OrdenDelMenu, tipo) is var lugar and >= 0 ? lugar : int.MaxValue)
+            .ToList();
+
+    private IEnumerable<ResumenDeReceta> RecetasVisibles =>
+        _tipo is null
+            ? _recetas ?? []
+            : (_recetas ?? []).Where(receta => receta.TipoDePlato == _tipo);
 
     protected override async Task OnInitializedAsync()
     {

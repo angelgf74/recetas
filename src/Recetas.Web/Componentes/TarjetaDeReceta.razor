@@ -1,0 +1,54 @@
+@using Recetas.Contratos.Recetas
+
+@*
+    Una receta en un listado (050): la foto arriba y los datos debajo.
+
+    La comparten «Mi recetario», «Mis favoritos» y los resultados de «Buscar».
+    Lo único que cambia de una a otra son las marcas —«Publicada», «De otra
+    persona»— y, en la búsqueda, la línea de lo que falta; por eso entran como
+    contenido y el resto es igual en las tres.
+
+    Toda la tarjeta es un solo enlace: un único destino y una única parada de
+    tabulador por receta.
+*@
+
+<li class="tarjeta-de-receta">
+    <a href="@($"/recetas/{Receta.Id}")">
+        <span class="tarjeta-foto">
+            <PortadaDeReceta RecetaId="Receta.Id" FotoId="Receta.FotoDePortadaId" />
+
+            @if (Marcas is not null)
+            {
+                <span class="tarjeta-marcas">@Marcas</span>
+            }
+        </span>
+
+        <span class="datos">
+            <span class="nombre">@Receta.Nombre</span>
+            <span class="meta">
+                <span>@TextosDeEnumerado.DeTipo(Receta.TipoDePlato)</span>
+                @if (Receta.TiempoDePreparacion is { } minutos)
+                {
+                    <span class="meta-tiempo">
+                        <Icono Nombre="reloj" />
+                        @minutos min
+                    </span>
+                }
+            </span>
+            @ChildContent
+        </span>
+    </a>
+</li>
+
+@code {
+    [Parameter, EditorRequired]
+    public ResumenDeReceta Receta { get; set; } = default!;
+
+    /// <summary>Marcas que van sobre la foto: «Publicada», «De otra persona».</summary>
+    [Parameter]
+    public RenderFragment? Marcas { get; set; }
+
+    /// <summary>Una línea más bajo los datos, si el listado la necesita.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

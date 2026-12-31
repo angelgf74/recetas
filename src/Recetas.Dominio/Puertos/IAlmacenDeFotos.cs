@@ -40,7 +40,24 @@ public interface IAlmacenDeFotos
     Task<Stream?> AbrirMiniaturaAsync(Guid fotoId, TipoDeImagen tipo, CancellationToken cancelacion = default);
 
     /// <summary>
-    /// Borra el archivo <b>y su miniatura</b>. No falla si ya no existían: el
+    /// Guarda la versión mediana de una foto (050). Igual que la miniatura, no
+    /// tiene identificador propio: se localiza con el de la foto.
+    /// </summary>
+    Task GuardarMedianaAsync(
+        Guid fotoId,
+        TipoDeImagen tipo,
+        Stream contenido,
+        CancellationToken cancelacion = default);
+
+    /// <summary>
+    /// Devuelve la versión mediana, o <c>null</c> si todavía no se ha generado.
+    /// Que falte es normal: las fotos subidas antes de la 050 no la tienen hasta
+    /// que alguien las pide.
+    /// </summary>
+    Task<Stream?> AbrirMedianaAsync(Guid fotoId, TipoDeImagen tipo, CancellationToken cancelacion = default);
+
+    /// <summary>
+    /// Borra el archivo <b>y sus versiones reducidas</b> (miniatura y mediana). No falla si ya no existían: el
     /// objetivo es que dejen de estar, y que alguien se haya adelantado no es un
     /// error.
     /// </summary>

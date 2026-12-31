@@ -11,17 +11,30 @@
 
 @if (!_preguntando)
 {
-    <button type="button" class="@(Icono is null ? "boton boton-peligro" : "boton-accion boton-accion-peligro")"
-            title="@Texto" aria-label="@Texto" @onclick="() => _preguntando = true">
-        @if (Icono is null)
-        {
-            @Texto
-        }
-        else
-        {
+    @if (Icono is not null && ConTexto)
+    {
+        @* Con el texto a la vista no hacen falta `title` ni `aria-label`: el
+           nombre del botón es lo que se lee. *@
+        <button type="button" class="boton-accion boton-accion-con-texto boton-accion-peligro"
+                @onclick="() => _preguntando = true">
             <Icono Nombre="@Icono" />
-        }
-    </button>
+            <span>@Texto</span>
+        </button>
+    }
+    else
+    {
+        <button type="button" class="@(Icono is null ? "boton boton-peligro" : "boton-accion boton-accion-peligro")"
+                title="@Texto" aria-label="@Texto" @onclick="() => _preguntando = true">
+            @if (Icono is null)
+            {
+                @Texto
+            }
+            else
+            {
+                <Icono Nombre="@Icono" />
+            }
+        </button>
+    }
 }
 else
 {
@@ -56,6 +69,14 @@ else
     /// </summary>
     [Parameter]
     public string? Icono { get; set; }
+
+    /// <summary>
+    /// Pinta <see cref="Texto"/> junto al icono (050). Para la fila de acciones
+    /// de la ficha, donde un icono solo obligaba a adivinar. El visor de fotos
+    /// sigue con el icono a secas: allí el espacio es la foto.
+    /// </summary>
+    [Parameter]
+    public bool ConTexto { get; set; }
 
     private bool _preguntando;
     private bool _ocupado;

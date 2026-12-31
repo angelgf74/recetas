@@ -100,11 +100,17 @@ public sealed class GestionDeFotos(
             limpia.Position = 0;
             await almacen.GuardarAsync(foto.Id, tipo, limpia, cancelacion);
 
-            // La miniatura sale de la imagen ya limpia, nunca del archivo que
-            // subió el cliente: es la copia que más se va a ver, y no debe
-            // heredar ni metadatos ni una orientación sin aplicar.
+            // Las versiones reducidas salen de la imagen ya limpia, nunca del
+            // archivo que subió el cliente: son las copias que más se van a ver,
+            // y no deben heredar ni metadatos ni una orientación sin aplicar.
             limpia.Position = 0;
-            await GuardarMiniaturaAsync(foto.Id, tipo, limpia, cancelacion);
+            await GuardarReducidaAsync(Miniatura, foto.Id, tipo, limpia, cancelacion);
+
+            // La mediana también aquí y no solo al pedirla: quien sube una foto
+            // vuelve a la ficha acto seguido, y esa primera vista no debe pagar
+            // el escalado (050).
+            limpia.Position = 0;
+            await GuardarReducidaAsync(Mediana, foto.Id, tipo, limpia, cancelacion);
         }
         catch (Exception)
         {
@@ -159,16 +165,64 @@ public sealed class GestionDeFotos(
     /// necesidad de un script de relleno: la primera petición la crea y las
     /// siguientes ya la encuentran.
     /// </remarks>
-    public async Task<(ResultadoDeFoto Resultado, FotoDescargada? Foto)> ObtenerMiniaturaAsync(
+    public Task<(ResultadoDeFoto Resultado, FotoDescargada? Foto)> ObtenerMiniaturaAsync(
         Guid usuarioId,
         Guid recetaId,
         Guid fotoId,
-        CancellationToken cancelacion = default)
+        CancellationToken cancelacion = default) =>
+        ObtenerReducidaAsync(Miniatura, usuarioId, recetaId, fotoId, cancelacion);
+
+    /// <summary>
+    /// Versión mediana de una foto, para la portada de la ficha (050).
+    /// </summary>
+    /// <remarks>
+    /// Mismo recorrido y mismas reglas que la miniatura; cambian el ancho y el
+    /// archivo. Las fotos anteriores a la 050 la ganan en la primera petición.
+    /// </remarks>
+    public Task<(ResultadoDeFoto Resultado, FotoDescargada? Foto)> ObtenerMedianaAsync(
+        Guid usuarioId,
+        Guid recetaId,
+        Guid fotoId,
+        CancellationToken cancelacion = default) =>
+        ObtenerReducidaAsync(Mediana, usuarioId, recetaId, fotoId, cancelacion);
+
+    /// <summary>
+    /// Una versión reducida de la foto: a qué ancho se escala y cómo la guarda y
+    /// la recupera el almacén.
+    /// </summary>
+    /// <remarks>
+    /// Existe para que miniatura y mediana compartan <b>una sola</b> secuencia
+    /// «comprobar permisos, abrir, generar si falta». Con dos copias, el día que
+    /// se toque una, la comprobación de <c>PuedeVerla</c> podría quedarse atrás
+    /// en la otra, y la generación perezosa sería una puerta a las fotos privadas.
+    /// </remarks>
+    private sealed record VersionReducida(
+        int Ancho,
+        Func<Guid, TipoDeImagen, CancellationToken, Task<Stream?>> Abrir,
+        Func<Guid, TipoDeImagen, Stream, CancellationToken, Task> Guardar);
+
+    private VersionReducida Miniatura => new(
+        IEscaladorDeImagenes.AnchoDeMiniatura,
+        almacen.AbrirMiniaturaAsync,
+        almacen.GuardarMiniaturaAsync);
+
+    private VersionReducida Mediana => new(
+        IEscaladorDeImagenes.AnchoDeFotoMediana,
+        almacen.AbrirMedianaAsync,
+        almacen.GuardarMedianaAsync);
+
+    private async Task<(ResultadoDeFoto Resultado, FotoDescargada? Foto)> ObtenerReducidaAsync(
+        VersionReducida version,
+        Guid usuarioId,
+        Guid recetaId,
+        Guid fotoId,
+        CancellationToken cancelacion)
     {
         var receta = await recetas.BuscarPorIdAsync(recetaId, cancelacion);
 
-        // Mismas reglas que la foto completa: una miniatura de una receta privada
-        // es tan privada como la foto de la que sale.
+        // Mismas reglas que la foto completa: una versión reducida de una receta
+        // privada es tan privada como la foto de la que sale. Y va ANTES de tocar
+        // el almacén: si no, pedirla generaría el archivo de una foto ajena.
         if (receta is null || !receta.PuedeVerla(usuarioId))
         {
             return (ResultadoDeFoto.NoEncontrada, null);
@@ -181,11 +235,11 @@ public sealed class GestionDeFotos(
             return (ResultadoDeFoto.NoEncontrada, null);
         }
 
-        var miniatura = await almacen.AbrirMiniaturaAsync(foto.Id, foto.Tipo, cancelacion);
+        var guardada = await version.Abrir(foto.Id, foto.Tipo, cancelacion);
 
-        if (miniatura is not null)
+        if (guardada is not null)
         {
-            return (ResultadoDeFoto.Correcto, new FotoDescargada(miniatura, foto.Tipo));
+            return (ResultadoDeFoto.Correcto, new FotoDescargada(guardada, foto.Tipo));
         }
 
         var original = await almacen.AbrirAsync(foto.Id, foto.Tipo, cancelacion);
@@ -199,13 +253,13 @@ public sealed class GestionDeFotos(
 
         await using (original)
         {
-            var generada = await GuardarMiniaturaAsync(foto.Id, foto.Tipo, original, cancelacion);
+            var generada = await GuardarReducidaAsync(version, foto.Id, foto.Tipo, original, cancelacion);
 
             if (generada is null)
             {
                 // El original está en disco pero no se puede decodificar. No es
                 // recuperable desde aquí, y servir el archivo entero en su lugar
-                // sería justo lo que esta feature evita.
+                // sería justo lo que las versiones reducidas evitan.
                 return (ResultadoDeFoto.NoEncontrada, null);
             }
 
@@ -215,27 +269,27 @@ public sealed class GestionDeFotos(
     }
 
     /// <summary>
-    /// Escala y guarda la miniatura. Devuelve lo escalado, o <c>null</c> si la
-    /// imagen no se ha podido decodificar.
+    /// Escala y guarda una versión reducida. Devuelve lo escalado, o <c>null</c>
+    /// si la imagen no se ha podido decodificar.
     /// </summary>
-    private async Task<Stream?> GuardarMiniaturaAsync(
+    private async Task<Stream?> GuardarReducidaAsync(
+        VersionReducida version,
         Guid fotoId,
         TipoDeImagen tipo,
         Stream imagen,
         CancellationToken cancelacion)
     {
-        var miniatura = await escalador.EscalarAsync(
-            imagen, tipo, IEscaladorDeImagenes.AnchoDeMiniatura, cancelacion);
+        var reducida = await escalador.EscalarAsync(imagen, tipo, version.Ancho, cancelacion);
 
-        if (miniatura is null)
+        if (reducida is null)
         {
             return null;
         }
 
-        miniatura.Position = 0;
-        await almacen.GuardarMiniaturaAsync(fotoId, tipo, miniatura, cancelacion);
+        reducida.Position = 0;
+        await version.Guardar(fotoId, tipo, reducida, cancelacion);
 
-        return miniatura;
+        return reducida;
     }
 
     /// <summary>
