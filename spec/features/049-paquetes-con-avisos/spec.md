@@ -27,6 +27,17 @@ Esta feature arregla los dos primeros, que tienen la corrección dentro de la mi
 
 ## Fuera de alcance
 
-- **`YamlDotNet`.** La corrección está dos versiones mayores más allá de la que pide la biblioteca de OCR, y forzarla puede romper «importar desde foto» en ejecución. Además, por lo que se ve en este código, no es alcanzable: Recetas no lee YAML; lo lee la biblioteca de OCR de los ficheros de configuración de sus propios modelos, que van dentro del paquete, y el usuario sube una foto. Se tratará aparte, probando antes `Sdcb.PaddleOCR` 3.3.2.
+- **`YamlDotNet`.** No se sube: se deja como está, con una nota en `Recetas.Infraestructura.csproj`. Ver «`YamlDotNet`: por qué se queda», abajo.
 - **Subir el resto de paquetes de Microsoft de la 10.0.10 a la 10.0.16.** No llevan aviso; es otra tarea.
-- **Tratar `NU1903` como error**, para que el próximo aviso no pase desapercibido. Exige antes resolver o justificar el de `YamlDotNet`.
+- **Tratar `NU1903` como error**, para que el próximo aviso no pase desapercibido. Con el de `YamlDotNet` ya justificado, haría falta exceptuar ese aviso concreto (`NuGetAuditSuppress`); es otra tarea.
+
+## `YamlDotNet`: por qué se queda
+
+Mirado el 2026-12-31, después de publicar los otros dos.
+
+- **No hay versión de la biblioteca que lo arregle.** `Sdcb.PaddleOCR` 3.3.2, del 2026-12-09, sigue pidiendo `YamlDotNet` 16.3.0.
+- **La corrección está en la 18.1.2**, dos versiones mayores más allá. Forzarla pone bajo la biblioteca de OCR una versión contra la que no se compiló, y lo que se rompería es «importar desde foto», en ejecución.
+- **La biblioteca sí usa la función vulnerable**, `YamlStream.Load`, en dos sitios: al cargar un modelo incrustado lee el `inference.yml` que va dentro del propio paquete, y al cargar un modelo desde una carpeta lee el de esa carpeta. Leído en el código de la rama principal de `sdcb/PaddleSharp`, no en la 3.3.1 descompilada.
+- **Recetas solo usa el primero**: `LocalFullModels.LatinV5`, en `Ocr/ReconocedorDeTextoPaddleOcr.cs`. El YAML que se lee es siempre el mismo fichero del paquete NuGet; la foto que sube el usuario no pasa por ahí. Para explotarlo habría que cambiar un fichero del paquete instalado en el servidor, y quien puede hacer eso no necesita la vulnerabilidad.
+
+Por eso el aviso sigue saliendo en `dotnet list package --vulnerable`, a sabiendas. Hay que volver a mirarlo si `Sdcb.PaddleOCR` sube su dependencia o si alguna vez se cargan modelos desde una carpeta.
