@@ -14,6 +14,10 @@
 {
     <img class="@Clase" src="@_datos" alt="Foto de la receta" />
 }
+else if (_fallo && SiFalla is not null)
+{
+    @SiFalla
+}
 else if (_fallo)
 {
     <div class="@Clase foto-rota" role="img" aria-label="La foto no se ha podido cargar">
@@ -42,6 +46,15 @@ else
     /// </summary>
     [Parameter]
     public TamanoDeFoto Tamano { get; set; } = TamanoDeFoto.Completa;
+
+    /// <summary>
+    /// Qué pintar si la foto no llega, en lugar del aviso. Lo usan los listados
+    /// (051), donde la foto es adorno y un hueco vacío parece un fallo de la
+    /// página. Sin esto se avisa, que es lo que quiere la ficha: allí la foto
+    /// existe y hay que decir que no ha cargado.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? SiFalla { get; set; }
 
     /// <summary>
     /// El hueco se reserva aunque la imagen aún no esté, para que ni la tarjeta
