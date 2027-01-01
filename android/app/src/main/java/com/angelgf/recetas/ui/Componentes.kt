@@ -35,7 +35,8 @@ import androidx.compose.ui.unit.dp
  *
  * @param rellenar Si la imagen ocupa todo el tamaño que le da [modifier],
  *   recortando lo que sobre (052). Es lo que necesitan la tarjeta, la portada y
- *   las miniaturas, que tienen un hueco de proporción fija.
+ *   las miniaturas, que tienen un hueco de proporción fija. Sin él, la imagen
+ *   toma el ancho y el alto que le corresponda: así la enseña el visor, entera.
  * @param descripcion Lo que lee un lector de pantalla, o `null` si la imagen
  *   acompaña a un texto que ya lo dice todo, como en las tarjetas.
  */
@@ -74,7 +75,11 @@ fun ImagenDeLaApi(
             mapa != null -> Image(
                 bitmap = mapa.asImageBitmap(),
                 contentDescription = descripcion,
-                contentScale = ContentScale.Crop,
+                // Sin rellenar, la foto se enseña entera (`Fit`). Con `Crop` y
+                // solo el ancho fijado, Compose le daba a la imagen el alto en
+                // píxeles del archivo y el visor enseñaba una franja de la foto
+                // en vez de la foto (052).
+                contentScale = if (rellenar) ContentScale.Crop else ContentScale.Fit,
                 modifier = tamano
             )
 
