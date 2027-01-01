@@ -449,4 +449,33 @@ class ClienteDeApiTests {
         assertTrue(resultado is Resultado.Correcto)
         assertNull((resultado as Resultado.Correcto).valor.origen)
     }
+
+    // ----------------------------------------------------------- Foto mediana
+
+    /** El tamaño de la portada de la ficha (050 en la API, 052 aquí). */
+    @Test
+    fun `la foto mediana se pide a su ruta y llega en bytes`() = runTest {
+        var ruta: String? = null
+
+        val motor = MockEngine { peticion ->
+            ruta = peticion.url.encodedPath
+            respond(byteArrayOf(1, 2, 3), HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "image/jpeg"))
+        }
+
+        val api = ClienteDeApi("https://api.test/", SesionEnMemoria("t"), motor)
+        val bytes = api.mediana("r1", "f1")
+
+        assertEquals("/recetas/r1/fotos/f1/mediana", ruta)
+        assertTrue(byteArrayOf(1, 2, 3).contentEquals(bytes))
+    }
+
+    /** Una foto que no llega deja un hueco; no debe tumbar la ficha. */
+    @Test
+    fun `una foto mediana que no existe devuelve null`() = runTest {
+        val motor = MockEngine { respond("", HttpStatusCode.NotFound) }
+
+        val api = ClienteDeApi("https://api.test/", SesionEnMemoria("t"), motor)
+
+        assertNull(api.mediana("r1", "f1"))
+    }
 }

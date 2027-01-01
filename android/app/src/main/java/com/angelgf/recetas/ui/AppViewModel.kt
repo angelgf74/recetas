@@ -47,6 +47,15 @@ data class EstadoDeLaApp(
     val error: String? = null,
     val aviso: String? = null,
     val recetas: List<ResumenDeReceta> = emptyList(),
+
+    /**
+     * Tipo de plato por el que se filtra «Mi recetario» (052); `null` es «Todas».
+     *
+     * Vive aquí y no en la pantalla porque al abrir una receta el recetario sale
+     * de la composición y perdería el filtro al volver. No se guarda en disco ni
+     * viaja a la API: cerrar sesión lo borra con el resto del estado.
+     */
+    val tipoDelRecetario: String? = null,
     val receta: RespuestaDeReceta? = null,
     val resultados: List<ResumenDeReceta>? = null,
     val hayMasResultados: Boolean = false,
@@ -447,6 +456,9 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
 
     // ------------------------------------------------------------ Datos
 
+    /** Filtra «Mi recetario» por tipo de plato; `null` vuelve a enseñarlas todas. */
+    fun filtrarRecetario(tipo: String?) = _estado.update { it.copy(tipoDelRecetario = tipo) }
+
     fun cargarRecetario() {
         lanzar {
             when (val resultado = api.misRecetas()) {
@@ -731,6 +743,17 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
 
         return cache.leerMiniatura(recetaId, fotoId)
     }
+
+    /**
+     * La foto grande de la ficha (052): la mediana y, si no llega, la miniatura.
+     *
+     * La mediana no se guarda en el dispositivo: la 031 acotó la copia sin
+     * conexión a texto y miniaturas. Por eso el repliegue pasa por [miniatura],
+     * que sí sabe recurrir a lo guardado: sin red, una receta ya vista enseña su
+     * portada algo borrosa en vez de un hueco.
+     */
+    suspend fun portada(recetaId: String, fotoId: String): ByteArray? =
+        api.mediana(recetaId, fotoId) ?: miniatura(recetaId, fotoId)
 
     suspend fun foto(recetaId: String, fotoId: String): ByteArray? = api.foto(recetaId, fotoId)
 

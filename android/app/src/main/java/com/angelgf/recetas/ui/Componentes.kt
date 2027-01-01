@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -30,13 +32,21 @@ import androidx.compose.ui.unit.dp
  * No se usa una biblioteca de carga de imágenes apuntada a la URL: el endpoint
  * exige la cabecera `Authorization` y una carga normal no la manda. Se piden los
  * bytes con el cliente autenticado y se decodifican aquí.
+ *
+ * @param rellenar Si la imagen ocupa todo el tamaño que le da [modifier],
+ *   recortando lo que sobre (052). Es lo que necesitan la tarjeta, la portada y
+ *   las miniaturas, que tienen un hueco de proporción fija.
+ * @param descripcion Lo que lee un lector de pantalla, o `null` si la imagen
+ *   acompaña a un texto que ya lo dice todo, como en las tarjetas.
  */
 @Composable
 fun ImagenDeLaApi(
     cargar: suspend () -> ByteArray?,
     clave: String,
     modifier: Modifier = Modifier,
-    esquinas: Dp = 8.dp
+    esquinas: Dp = 8.dp,
+    rellenar: Boolean = false,
+    descripcion: String? = "Foto de la receta"
 ) {
     var bytes by remember(clave) { mutableStateOf<ByteArray?>(null) }
     var fallo by remember(clave) { mutableStateOf(false) }
@@ -54,6 +64,8 @@ fun ImagenDeLaApi(
         }
     }
 
+    val tamano = if (rellenar) Modifier.fillMaxSize() else Modifier.fillMaxWidth()
+
     Box(
         modifier = modifier.clip(RoundedCornerShape(esquinas)),
         contentAlignment = Alignment.Center
@@ -61,24 +73,32 @@ fun ImagenDeLaApi(
         when {
             mapa != null -> Image(
                 bitmap = mapa.asImageBitmap(),
-                contentDescription = "Foto de la receta",
+                contentDescription = descripcion,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth()
+                modifier = tamano
             )
 
             // El hueco se pinta igual aunque la imagen falte: si no, las tarjetas
-            // de al lado quedarían desalineadas.
+            // de al lado quedarían desalineadas. Y es el mismo para una receta
+            // sin foto que para una foto que no se ha podido descargar: en un
+            // listado, las dos son «aquí no hay foto que enseñar».
             else -> Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                modifier = tamano.background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 if (fallo) {
                     Text(
                         text = "🍲",
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(4.dp)
+                        style = if (rellenar) {
+                            MaterialTheme.typography.headlineMedium
+                        } else {
+                            MaterialTheme.typography.titleLarge
+                        },
+                        // Es un dibujo de relleno: leído en voz alta sería «olla
+                        // de comida» delante de cada receta sin foto.
+                        modifier = Modifier
+                            .padding(4.dp)
+                            .clearAndSetSemantics { }
                     )
                 }
             }
@@ -86,12 +106,12 @@ fun ImagenDeLaApi(
     }
 }
 
-/** Miniatura cuadrada de listado. */
+/** Miniatura cuadrada, para la tira de fotos de la ficha. */
 @Composable
 fun MiniaturaDeReceta(
     cargar: suspend () -> ByteArray?,
     clave: String,
     lado: Dp = 64.dp
 ) {
-    ImagenDeLaApi(cargar = cargar, clave = clave, modifier = Modifier.size(lado))
+    ImagenDeLaApi(cargar = cargar, clave = clave, modifier = Modifier.size(lado), rellenar = true)
 }
