@@ -1,6 +1,6 @@
 # 053 · Android: el botón «atrás» y el teclado
 
-**Estado:** implementado ✅ — un criterio pendiente de ver en un teléfono (el banner con el teclado abierto)
+**Estado:** implementado ✅
 
 ## Qué hace
 
@@ -49,7 +49,7 @@ _Teclado_
 - [x] En «Buscar», la tecla de acción del teclado es la de buscar en todos los campos de texto, lanza la búsqueda y cierra el teclado.
 - [x] Pulsar el botón «Buscar» también cierra el teclado: los resultados no quedan detrás de él.
 - [x] Con el teclado abierto en «Buscar» se puede desplazar hasta el botón «Buscar» sin cerrarlo.
-- [ ] Con el teclado abierto, el banner de anuncios de «Buscar» no sube encima del teclado. **Sin ver en pantalla, por eso queda sin marcar**: el emulador no carga anuncios. Comprobado solo que sin banner la rejilla llega justo hasta el teclado (ver el plan). Pendiente de verlo en un teléfono.
+- [x] Con el teclado abierto, el banner de anuncios de «Buscar» no sube encima del teclado. No se pudo ver en el emulador, que no carga anuncios; lo comprobó Angel el 1 de enero de 2027 en su teléfono, con la 1.3.1 del canal de prueba interna de Play: el banner queda oculto bajo el teclado.
 - [x] En el formulario de receta, con el teclado abierto se puede desplazar hasta «Guardar», y el campo en el que se escribe queda a la vista.
 - [x] El inicio de sesión, el alta y el cambio de contraseña en ajustes se siguen pudiendo rellenar y enviar con el teclado abierto.
 
