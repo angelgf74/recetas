@@ -104,6 +104,34 @@ cuándo se numeran los pasos (`PasosDeElaboracion.kt` y `PasosDeElaboracion.cs`)
 y las marcas de las tarjetas. Los tests de Kotlin de la primera son los mismos
 casos que los de C#: un caso nuevo en un lado va también al otro.
 
+### Navegar y volver (053)
+
+No hay pila de navegación ni `navigation-compose`: la pantalla es un campo del
+estado. **Adónde se vuelve** lo dice una sola función, `pantallaAnterior`
+(`ui/Atras.kt`), y la usan por igual el botón «atrás» del sistema y «‹ Volver»,
+los dos a través de `AppViewModel.atras()`. Una pantalla nueva se añade ahí; el
+`when` es exhaustivo, así que el compilador avisa si falta.
+
+- Hay **un solo `BackHandler`**, en `MainActivity`, activo solo cuando hay
+  adónde volver: desde el recetario y el inicio de sesión, «atrás» sigue
+  cerrando la aplicación. No añadir otro dentro de una pantalla.
+- La ficha vuelve al listado desde el que se abrió (`origenDeLaFicha`): el
+  recetario, la búsqueda o favoritas.
+- Lo escrito en «Buscar» vive en el estado (`criterios`), no en la pantalla,
+  para que siga ahí al volver de un resultado. Los campos leen una copia local
+  porque un campo de texto necesita que su valor cambie en el mismo instante en
+  que se teclea.
+
+### El teclado (053)
+
+La aplicación se dibuja de borde a borde, así que del teclado se ocupa ella:
+`adjustResize` en el manifiesto e `imePadding` en el contenedor de
+`MainActivity`. Una pantalla nueva con campos de texto no tiene que hacer nada,
+salvo poder desplazarse.
+
+La búsqueda es la excepción, por el banner: se encoge ella sola y descuenta el
+alto del banner, que se queda debajo del teclado en vez de subir pegado a él.
+
 ## Sin conexión (031)
 
 El recetario y cada receta que se abre se guardan en el dispositivo —texto y

@@ -22,6 +22,8 @@ Desde la 052 tiene lo que la 050 cambió en la web: rejilla de tarjetas, filtro 
 
 **Reglas de presentación escritas dos veces** (web y Android), con los mismos casos de test en los dos lados: cuándo se numeran los pasos (`PasosDeElaboracion.cs` / `PasosDeElaboracion.kt`). Si se toca una, se toca la otra.
 
+**Navegar (053):** no hay pila. Adónde se vuelve lo dice `pantallaAnterior` (`ui/Atras.kt`), que comparten el botón «atrás» del sistema y «‹ Volver» a través de `AppViewModel.atras()`. Hay un solo `BackHandler`, en `MainActivity`; una pantalla nueva se añade a esa función, no lleva el suyo. El teclado se atiende en la raíz (`adjustResize` + `imePadding`); la búsqueda se lo hace ella misma por el banner.
+
 **Al probar en un emulador con un teléfono conectado por adb, nunca `installDebug`**: instala en todos los dispositivos. Compilar con `assembleDebug -PapiLocal` e instalar con `adb -s emulator-5554 install -r`.
 
 Cuando se añade una feature nueva a la web o a la API, comprobar si Android necesita su propia feature de paridad (patrón habitual: `0NN · Android: al día con la web`, ver 014, 028, 040, 044 en `roadmap.md`) — no asumir que queda pendiente sin más, algunas features son deliberadamente solo-web (ej. 037 vista imprimible se dio por no tener vía de impresión nativa pedida, hasta que la 040 sí la trajo).
