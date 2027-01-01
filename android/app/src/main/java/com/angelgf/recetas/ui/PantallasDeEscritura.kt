@@ -129,7 +129,7 @@ fun PantallaDeFormulario(
         Barra(
             titulo = if (recetaId == null) "Nueva receta" else "Editar receta",
             modelo = modelo,
-            atras = { modelo.irAlRecetario() }
+            atras = { modelo.atras() }
         )
 
         Column(

@@ -5,11 +5,14 @@ import android.net.Uri
 import android.os.Bundle
 import java.io.File
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -45,6 +48,7 @@ import com.angelgf.recetas.ui.PantallaDeRecetario
 import com.angelgf.recetas.ui.PantallaDeSesion
 import com.angelgf.recetas.ui.PrepararAnuncios
 import com.angelgf.recetas.ui.TemaDeRecetas
+import com.angelgf.recetas.ui.hayAdondeVolver
 
 class MainActivity : ComponentActivity() {
 
@@ -123,8 +127,28 @@ private fun Aplicacion(modelo: AppViewModel, enlace: Uri?, alConsumirEnlace: () 
         recetaDeLaFoto = null
     }
 
+    // El único `BackHandler` de la aplicación (053). Activo solo cuando hay
+    // adónde volver: desde el recetario y el inicio de sesión, «atrás» tiene que
+    // seguir llegando al sistema, que cierra la aplicación. Los diálogos son
+    // ventanas aparte y lo atienden antes que esto.
+    BackHandler(enabled = estado.hayAdondeVolver) { modelo.atras() }
+
     Scaffold { relleno ->
-        Surface(modifier = Modifier.padding(relleno)) {
+        // La aplicación se dibuja de borde a borde, así que del teclado se
+        // ocupa ella (053): el contenido se encoge hasta su borde y lo que
+        // quede debajo se alcanza desplazando. `consumeWindowInsets` descuenta
+        // la barra de navegación, que `relleno` ya aparta.
+        //
+        // La búsqueda se lo hace ella misma, porque tiene el banner al pie y
+        // no debe subir encima del teclado.
+        val sobreElTeclado = if (estado.pantalla == Pantalla.Busqueda) Modifier else Modifier.imePadding()
+
+        Surface(
+            modifier = Modifier
+                .padding(relleno)
+                .consumeWindowInsets(relleno)
+                .then(sobreElTeclado)
+        ) {
             when (val pantalla = estado.pantalla) {
                 Pantalla.Sesion -> PantallaDeSesion(estado, modelo)
 

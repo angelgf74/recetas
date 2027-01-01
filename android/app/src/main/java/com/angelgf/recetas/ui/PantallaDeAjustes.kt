@@ -82,7 +82,7 @@ fun PantallaDeAjustes(estado: EstadoDeLaApp, modelo: AppViewModel) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        Barra(titulo = "Ajustes", modelo = modelo, atras = { modelo.irAlRecetario() })
+        Barra(titulo = "Ajustes", modelo = modelo, atras = { modelo.atras() })
 
         Column(
             Modifier

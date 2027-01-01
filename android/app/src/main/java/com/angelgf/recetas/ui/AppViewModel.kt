@@ -40,6 +40,22 @@ sealed interface Pantalla {
     data class Formulario(val recetaId: String? = null) : Pantalla
 }
 
+/**
+ * Lo escrito en el formulario de «Buscar», tal cual (053).
+ *
+ * Vive en el estado y no en la pantalla por lo mismo que el filtro del
+ * recetario: al abrir un resultado la búsqueda sale de la composición, y al
+ * volver tiene que estar como se dejó.
+ */
+data class CriteriosDeBusqueda(
+    val nombre: String = "",
+    val ingredientes: String = "",
+    val etiquetas: String = "",
+    val tengo: String = "",
+    val tipo: String = "",
+    val tiempoMaximo: String = ""
+)
+
 @Suppress("ArrayInDataClass")
 data class EstadoDeLaApp(
     val pantalla: Pantalla = Pantalla.Sesion,
@@ -57,6 +73,22 @@ data class EstadoDeLaApp(
      */
     val tipoDelRecetario: String? = null,
     val receta: RespuestaDeReceta? = null,
+
+    /**
+     * Listado desde el que se abrió la receta que se está viendo (053): el
+     * recetario, la búsqueda o favoritas. Es adonde vuelve «atrás» desde la ficha.
+     */
+    val origenDeLaFicha: Pantalla = Pantalla.Recetario,
+
+    /** Lo escrito en «Buscar», se haya buscado ya o no. */
+    val criterios: CriteriosDeBusqueda = CriteriosDeBusqueda(),
+
+    /**
+     * Los criterios con los que se pidieron [resultados]. Aparte de [criterios]
+     * porque «Cargar más» tiene que pedir la página siguiente de **esa**
+     * búsqueda, aunque después se haya cambiado un campo sin volver a buscar.
+     */
+    val criteriosBuscados: CriteriosDeBusqueda? = null,
     val resultados: List<ResumenDeReceta>? = null,
     val hayMasResultados: Boolean = false,
 
@@ -337,6 +369,9 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
                 error = null,
                 aviso = null,
                 receta = null,
+                // Una receta que se cree después se abre desde el formulario, no
+                // desde un listado: sin esto heredaría el origen de la última.
+                origenDeLaFicha = Pantalla.Recetario,
                 borrador = null,
                 origenDelBorrador = null,
                 recetaAEditar = null
@@ -345,8 +380,55 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
         cargarRecetario()
     }
 
+    /**
+     * Abre «Buscar» en limpio: sin nada escrito y sin resultados.
+     *
+     * Es la entrada desde la cabecera del recetario. Volver de una receta a la
+     * búsqueda que la enseñó es [volverALaBusqueda], que lo conserva todo.
+     */
     fun irABuscar() =
-        _estado.update { it.copy(pantalla = Pantalla.Busqueda, error = null, receta = null) }
+        _estado.update {
+            it.copy(
+                pantalla = Pantalla.Busqueda,
+                error = null,
+                receta = null,
+                criterios = CriteriosDeBusqueda(),
+                criteriosBuscados = null,
+                resultados = null,
+                hayMasResultados = false
+            )
+        }
+
+    private fun volverALaBusqueda() =
+        _estado.update { it.copy(pantalla = Pantalla.Busqueda, error = null, aviso = null, receta = null) }
+
+    /**
+     * Lo que hacen el botón «atrás» del sistema y «‹ Volver» (053).
+     *
+     * El visor de fotos es un overlay sobre la ficha: si está abierto, se cierra
+     * y no se va a ningún sitio. Adónde se vuelve lo dice [pantallaAnterior].
+     */
+    fun atras() {
+        val estado = _estado.value
+
+        if (estado.fotoAbierta != null) {
+            cerrarFoto()
+            return
+        }
+
+        when (val anterior = estado.pantallaAnterior(api.haySesion())) {
+            Pantalla.Recetario -> irAlRecetario()
+            Pantalla.Busqueda -> volverALaBusqueda()
+            Pantalla.Favoritas -> irAFavoritas()
+            Pantalla.Sesion -> volverAlLogin()
+            is Pantalla.Ficha -> abrirReceta(anterior.recetaId)
+
+            // Sin pantalla anterior no hay nada que hacer: el `BackHandler` no
+            // está activo y el sistema cierra la aplicación. El resto no son
+            // destinos de «atrás».
+            else -> Unit
+        }
+    }
 
     fun irAAjustes() =
         _estado.update { it.copy(pantalla = Pantalla.Ajustes, error = null, aviso = null) }
@@ -397,6 +479,13 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
         _estado.update {
             it.copy(
                 pantalla = Pantalla.Ficha(id),
+                // Solo un listado es un origen. Cambiar raciones o guardar una
+                // edición vuelven a pasar por aquí desde la ficha o el
+                // formulario, y ahí se conserva el que había.
+                origenDeLaFicha = when (it.pantalla) {
+                    Pantalla.Recetario, Pantalla.Busqueda, Pantalla.Favoritas -> it.pantalla
+                    else -> it.origenDeLaFicha
+                },
                 receta = if (raciones == null) null else it.receta,
                 error = null,
                 aviso = null,
@@ -482,30 +571,38 @@ class AppViewModel(private val api: ClienteDeApi, private val cache: AlmacenLoca
         }
     }
 
+    /** Guarda lo escrito en el formulario de «Buscar». No busca. */
+    fun cambiarCriterios(criterios: CriteriosDeBusqueda) = _estado.update { it.copy(criterios = criterios) }
+
     /**
+     * Busca con lo escrito en el formulario ([EstadoDeLaApp.criterios]).
+     *
      * @param cargarMas Si es la página siguiente (029) en vez de una búsqueda
      *   nueva: añade a `estado.resultados` en lugar de sustituirlo, y pide desde
-     *   cuántos resultados ya hay. Cambiar cualquier campo y volver a pulsar
-     *   "Buscar" es una búsqueda nueva, nunca esto.
+     *   cuántos resultados ya hay **con los criterios de esa búsqueda**, no con
+     *   lo que haya ahora en el formulario (053). Cambiar cualquier campo y
+     *   volver a pulsar "Buscar" es una búsqueda nueva, nunca esto.
      */
-    fun buscar(
-        nombre: String,
-        ingredientes: String,
-        tipoDePlato: String?,
-        etiquetas: String,
-        tengo: String = "",
-        tiempoMaximo: Int? = null,
-        cargarMas: Boolean = false
-    ) {
-        val listaDeIngredientes = ingredientes.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        val listaDeEtiquetas = etiquetas.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        val listaDeTengo = tengo.split(',').map { it.trim() }.filter { it.isNotEmpty() }
-        val desde = if (cargarMas) _estado.value.resultados?.size ?: 0 else 0
+    fun buscar(cargarMas: Boolean = false) {
+        val estado = _estado.value
+        val criterios = (if (cargarMas) estado.criteriosBuscados else null) ?: estado.criterios
+        val desde = if (cargarMas) estado.resultados?.size ?: 0 else 0
+
+        fun lista(texto: String) = texto.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+
+        if (!cargarMas) _estado.update { it.copy(criteriosBuscados = criterios) }
 
         lanzar {
             when (
                 val resultado = api.buscar(
-                    nombre, listaDeIngredientes, tipoDePlato, listaDeEtiquetas, listaDeTengo, desde, tiempoMaximo)
+                    criterios.nombre,
+                    lista(criterios.ingredientes),
+                    criterios.tipo.ifBlank { null },
+                    lista(criterios.etiquetas),
+                    lista(criterios.tengo),
+                    desde,
+                    criterios.tiempoMaximo.toIntOrNull()
+                )
             ) {
                 is Resultado.Correcto -> _estado.update {
                     it.copy(
