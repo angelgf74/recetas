@@ -10,7 +10,10 @@
     border-bottom: 1px solid var(--color-borde);
 }
 
-.marca {
+/* No se llama `.marca` a secas: ese nombre es de las etiquetas «Publicada» y
+   «Privada» en `app.css`, y el CSS aislado no impide que una regla global
+   entre aquí. Con el mismo nombre, la marca heredaba su borde (051). */
+.marca-de-la-aplicacion {
     font-size: 1.125rem;
     font-weight: 700;
     color: var(--color-texto);

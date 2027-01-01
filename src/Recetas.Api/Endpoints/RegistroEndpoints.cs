@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Recetas.Aplicacion.Registro;
 using Recetas.Contratos.Registro;
 using Recetas.Contratos.Sesiones;
 using Recetas.Infraestructura.Correo;
-using Microsoft.Extensions.Options;
 
 namespace Recetas.Api.Endpoints;
 

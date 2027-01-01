@@ -1,21 +1,23 @@
 @*
     Miniatura de una receta en un listado.
 
-    Envuelve a FotoDeReceta solo para resolver el caso de "no tiene fotos": el
-    hueco se pinta igualmente, con el icono de la aplicación. Si la tarjeta sin
-    foto se quedara sin nada, las de al lado quedarían desalineadas y la lista
-    parecería rota.
+    Envuelve a FotoDeReceta para que el hueco se pinte siempre, con el icono de
+    la aplicación: cuando la receta no tiene fotos y cuando la que tiene no se
+    puede descargar (051). Si la tarjeta se quedara sin nada, las de al lado
+    quedarían desalineadas y la lista parecería rota.
+
+    Los dos casos se pintan igual a propósito. En un listado la foto es adorno,
+    y quien mira no puede hacer nada distinto en uno que en otro; la ficha sí
+    avisa de que una foto no ha cargado.
 *@
 
 @if (FotoId is { } id)
 {
-    <FotoDeReceta RecetaId="RecetaId" FotoId="id" Tamano="TamanoDeFoto.Miniatura" />
+    <FotoDeReceta RecetaId="RecetaId" FotoId="id" Tamano="TamanoDeFoto.Miniatura" SiFalla="SinFoto" />
 }
 else
 {
-    <span class="foto foto-miniatura foto-sin-portada" aria-hidden="true">
-        <Icono Nombre="olla" />
-    </span>
+    @SinFoto
 }
 
 @code {
@@ -25,4 +27,9 @@ else
     /// <summary>Foto que representa a la receta, o <c>null</c> si no tiene ninguna.</summary>
     [Parameter]
     public Guid? FotoId { get; set; }
+
+    private static readonly RenderFragment SinFoto =
+        @<span class="foto foto-miniatura foto-sin-portada" aria-hidden="true">
+            <Icono Nombre="olla" />
+        </span>;
 }
