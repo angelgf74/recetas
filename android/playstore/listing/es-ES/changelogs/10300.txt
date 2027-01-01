@@ -1,0 +1,8 @@
+Nuevo aspecto, más visual:
+· El recetario, la búsqueda y tus favoritas se ven en tarjetas con la foto grande.
+· Filtra «Mi recetario» por tipo de plato.
+· La receta abre con su foto en grande y un resumen de tiempo, raciones e ingredientes.
+· Toca un ingrediente para tacharlo mientras cocinas.
+· Los pasos de la elaboración salen numerados.
+
+Corregido: al ampliar una foto, ahora se ve entera.
