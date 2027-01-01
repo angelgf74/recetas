@@ -1,0 +1,5 @@
+Corregido:
+· El botón «atrás» del teléfono vuelve a la pantalla anterior en vez de cerrar la aplicación.
+· Al volver de una receta regresas a donde la abriste: tu búsqueda sigue ahí, con lo que escribiste y sus resultados.
+· La tecla de buscar del teclado ya busca.
+· El teclado ya no tapa los botones: puedes desplazarte hasta ellos sin cerrarlo.
