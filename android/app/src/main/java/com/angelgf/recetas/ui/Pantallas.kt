@@ -1,6 +1,5 @@
 package com.angelgf.recetas.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,10 +12,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
@@ -29,6 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
@@ -54,8 +56,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -385,7 +391,7 @@ fun PantallaDeFicha(estado: EstadoDeLaApp, modelo: AppViewModel, alElegirFoto: (
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Barra(titulo = receta?.nombre ?: "Receta", modelo = modelo, atras = { modelo.irAlRecetario() })
+            Barra(titulo = receta?.nombre ?: "Receta", modelo = modelo, atras = { modelo.atras() })
 
             estado.cacheDeLaFicha?.let { AvisoDeSinConexion(it) }
             estado.error?.let { Aviso(it, esError = true) }
@@ -715,7 +721,8 @@ private fun VisorDeFotos(receta: RespuestaDeReceta, indiceAbierto: Int, modelo: 
     val hayVarias = fotos.size > 1
     var confirmandoBorrado by remember(foto.id) { mutableStateOf(false) }
 
-    BackHandler { modelo.cerrarFoto() }
+    // «Atrás» cierra el visor, pero no desde aquí: lo atiende el único
+    // `BackHandler` de la aplicación, con `AppViewModel.atras` (053).
 
     Box(
         modifier = Modifier
@@ -931,15 +938,39 @@ fun AvisoDeExito(mensaje: String) = Aviso(mensaje, esError = false)
 
 @Composable
 fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosListos: Boolean) {
-    var nombre by rememberSaveable { mutableStateOf("") }
-    var ingredientes by rememberSaveable { mutableStateOf("") }
-    var etiquetas by rememberSaveable { mutableStateOf("") }
-    var tengo by rememberSaveable { mutableStateOf("") }
-    var tipo by rememberSaveable { mutableStateOf("") }
-    var tiempoMaximo by rememberSaveable { mutableStateOf("") }
+    // Lo escrito vive en el modelo (053): la pantalla sale de la composición al
+    // abrir un resultado, y al volver tiene que estar como se dejó. Aquí queda
+    // una copia, que es la que leen los campos, porque un campo de texto necesita
+    // que su valor cambie en el mismo instante en que se teclea, y lo que pasa
+    // por el flujo del modelo llega un fotograma después.
+    var criterios by remember { mutableStateOf(estado.criterios) }
+
+    fun cambiar(nuevos: CriteriosDeBusqueda) {
+        criterios = nuevos
+        modelo.cambiarCriterios(nuevos)
+    }
+
+    // Buscar suelta el foco, y con él se cierra el teclado: si no, los
+    // resultados llegarían detrás de él.
+    val foco = LocalFocusManager.current
+    val teclado = LocalSoftwareKeyboardController.current
+
+    val buscar = {
+        foco.clearFocus()
+        teclado?.hide()
+        modelo.buscar()
+    }
+
+    // La tecla de acción del teclado es «buscar» en todos los campos, y busca.
+    val alPulsarBuscar = KeyboardActions(onSearch = { buscar() })
+    val conTeclaDeBuscar = KeyboardOptions(imeAction = ImeAction.Search)
+
+    // Alto del banner, para descontarlo del hueco que se le deja al teclado.
+    var altoDelBanner by remember { mutableStateOf(0.dp) }
+    val densidad = LocalDensity.current
 
     Column(Modifier.fillMaxSize()) {
-        Barra(titulo = "Buscar", modelo = modelo, atras = { modelo.irAlRecetario() })
+        Barra(titulo = "Buscar", modelo = modelo, atras = { modelo.atras() })
 
         estado.error?.let { Aviso(it, esError = true) }
 
@@ -948,65 +979,86 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
         // El formulario es la cabecera de la rejilla y se desplaza con los
         // resultados (052), como en la web. Fijo encima les dejaba poco más de
         // cien dp en un teléfono corriente: con tarjetas no cabría ni una fila.
-        // Lo escrito vive arriba, en `rememberSaveable`, así que no se pierde
-        // cuando el formulario sale de la pantalla.
-        Box(Modifier.weight(1f)) {
+        //
+        // Con el teclado abierto, la rejilla se encoge hasta su borde (053), y
+        // así se puede desplazar hasta «Buscar» sin cerrarlo. El banner se queda
+        // donde está, debajo del teclado, como antes: encima quedaría pegado a
+        // la fila de sugerencias, que es sitio de toques por error. Por eso se
+        // descuenta su alto, o entre la rejilla y el teclado quedaría una franja
+        // vacía de ese tamaño.
+        Box(
+            Modifier
+                .weight(1f)
+                .consumeWindowInsets(PaddingValues(bottom = altoDelBanner))
+                .imePadding()
+        ) {
             RejillaDeRecetas(
                 recetas = resultados.orEmpty(),
                 modelo = modelo,
                 cabecera = {
                     Column {
                         OutlinedTextField(
-                            value = nombre,
-                            onValueChange = { nombre = it },
+                            value = criterios.nombre,
+                            onValueChange = { cambiar(criterios.copy(nombre = it)) },
                             label = { Text("Nombre") },
                             singleLine = true,
+                            keyboardOptions = conTeclaDeBuscar,
+                            keyboardActions = alPulsarBuscar,
                             modifier = Modifier.fillMaxWidth()
                         )
 
                         Spacer(Modifier.height(8.dp))
 
                         OutlinedTextField(
-                            value = ingredientes,
-                            onValueChange = { ingredientes = it },
+                            value = criterios.ingredientes,
+                            onValueChange = { cambiar(criterios.copy(ingredientes = it)) },
                             label = { Text("Ingredientes, separados por comas") },
                             singleLine = true,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardOptions = conTeclaDeBuscar,
+                            keyboardActions = alPulsarBuscar,
                             modifier = Modifier.fillMaxWidth()
                         )
 
                         Spacer(Modifier.height(8.dp))
 
                         OutlinedTextField(
-                            value = etiquetas,
-                            onValueChange = { etiquetas = it },
+                            value = criterios.etiquetas,
+                            onValueChange = { cambiar(criterios.copy(etiquetas = it)) },
                             label = { Text("Etiquetas, separadas por comas") },
                             singleLine = true,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardOptions = conTeclaDeBuscar,
+                            keyboardActions = alPulsarBuscar,
                             modifier = Modifier.fillMaxWidth()
                         )
 
                         Spacer(Modifier.height(8.dp))
 
                         OutlinedTextField(
-                            value = tengo,
-                            onValueChange = { tengo = it },
+                            value = criterios.tengo,
+                            onValueChange = { cambiar(criterios.copy(tengo = it)) },
                             label = { Text("Lo que tienes, separado por comas") },
                             supportingText = { Text("No filtra: ordena primero lo que menos falta.") },
                             singleLine = true,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardOptions = conTeclaDeBuscar,
+                            keyboardActions = alPulsarBuscar,
                             modifier = Modifier.fillMaxWidth()
                         )
 
                         Spacer(Modifier.height(8.dp))
 
                         OutlinedTextField(
-                            value = tiempoMaximo,
-                            onValueChange = { nuevo -> tiempoMaximo = nuevo.filter { it.isDigit() }.take(3) },
+                            value = criterios.tiempoMaximo,
+                            onValueChange = { nuevo ->
+                                cambiar(criterios.copy(tiempoMaximo = nuevo.filter { it.isDigit() }.take(3)))
+                            },
                             label = { Text("Listo en máximo (minutos)") },
                             supportingText = { Text("Descarta lo más lento, y lo que no dice cuánto tarda.") },
                             singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                imeAction = ImeAction.Search
+                            ),
+                            keyboardActions = alPulsarBuscar,
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -1015,17 +1067,14 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
                         Desplegable(
                             "Tipo de plato",
                             listOf("" to "Cualquiera") + TiposDePlato,
-                            tipo,
+                            criterios.tipo,
                             Modifier.fillMaxWidth()
-                        ) { tipo = it }
+                        ) { cambiar(criterios.copy(tipo = it)) }
 
                         Spacer(Modifier.height(12.dp))
 
                         Button(
-                            onClick = {
-                                modelo.buscar(nombre, ingredientes, tipo.ifBlank { null }, etiquetas, tengo,
-                                    tiempoMaximo.toIntOrNull())
-                            },
+                            onClick = buscar,
                             enabled = !estado.cargando,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1042,15 +1091,12 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
                 },
                 // Página siguiente (029): añade a la lista, no la sustituye.
                 // Nunca se ofrece si la búsqueda está en curso, para no pedir
-                // dos páginas a la vez.
+                // dos páginas a la vez. Pide más de la búsqueda que se hizo, no
+                // de lo que haya ahora en el formulario: eso lo sabe el modelo.
                 pie = if (estado.hayMasResultados) {
                     {
                         Button(
-                            onClick = {
-                                modelo.buscar(
-                                    nombre, ingredientes, tipo.ifBlank { null }, etiquetas, tengo,
-                                    tiempoMaximo.toIntOrNull(), cargarMas = true)
-                            },
+                            onClick = { modelo.buscar(cargarMas = true) },
                             enabled = !estado.cargando,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -1063,7 +1109,9 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
             )
         }
 
-        BannerDeAnuncios(BuildConfig.ANUNCIO_BUSQUEDA, anunciosListos)
+        Box(Modifier.onSizeChanged { altoDelBanner = with(densidad) { it.height.toDp() } }) {
+            BannerDeAnuncios(BuildConfig.ANUNCIO_BUSQUEDA, anunciosListos)
+        }
     }
 }
 
@@ -1072,7 +1120,7 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
 @Composable
 fun PantallaDeFavoritas(estado: EstadoDeLaApp, modelo: AppViewModel) {
     Column(Modifier.fillMaxSize()) {
-        Barra(titulo = "Mis favoritas", modelo = modelo, atras = { modelo.irAlRecetario() })
+        Barra(titulo = "Mis favoritas", modelo = modelo, atras = { modelo.atras() })
 
         estado.error?.let { Aviso(it, esError = true) }
 
