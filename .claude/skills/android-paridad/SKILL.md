@@ -16,7 +16,13 @@ description: Particularidades del proyecto Android (Gradle separado, JDK, adb) y
 
 Android arrancó como esqueleto en la 012 (sesión, recetario, ficha, búsqueda) y desde la 014 escribe recetas igual que la web. Desde la 028 está al día con lo que la web sumó después (favoritos, visor de fotos, cambiar contraseña, etiquetas, portada, importar la foto). Desde la 031 guarda copia local del recetario y las recetas abiertas para repliegue sin red tras un fallo — **nunca escritura offline, solo lectura de lo último bueno.** Desde la 044 también importa desde foto y tiene ayuda en la app.
 
-**Pendiente de paridad: la 050** (rejilla de tarjetas, filtro por tipo, portada con la foto mediana, ingredientes que se tachan, pasos numerados). Se hizo solo en la web a propósito; la barra inferior es la parte dudosa en Android, por la cabecera de la 047 y el banner de AdMob al pie. Está en el backlog de `roadmap.md`.
+Desde la 052 tiene lo que la 050 cambió en la web: rejilla de tarjetas, filtro por tipo, portada con la foto mediana, ingredientes que se tachan y pasos numerados.
+
+**Pendiente de paridad: solo la barra inferior de la 050.** Rehace la cabecera de la 047 y quedaría pegada al banner de AdMob al pie; antes hay que leer qué dice la política de AdMob sobre anuncios junto a la navegación. Está en el backlog de `roadmap.md`.
+
+**Reglas de presentación escritas dos veces** (web y Android), con los mismos casos de test en los dos lados: cuándo se numeran los pasos (`PasosDeElaboracion.cs` / `PasosDeElaboracion.kt`). Si se toca una, se toca la otra.
+
+**Al probar en un emulador con un teléfono conectado por adb, nunca `installDebug`**: instala en todos los dispositivos. Compilar con `assembleDebug -PapiLocal` e instalar con `adb -s emulator-5554 install -r`.
 
 Cuando se añade una feature nueva a la web o a la API, comprobar si Android necesita su propia feature de paridad (patrón habitual: `0NN · Android: al día con la web`, ver 014, 028, 040, 044 en `roadmap.md`) — no asumir que queda pendiente sin más, algunas features son deliberadamente solo-web (ej. 037 vista imprimible se dio por no tener vía de impresión nativa pedida, hasta que la 040 sí la trajo).
 

@@ -1,6 +1,7 @@
 package com.angelgf.recetas.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -11,16 +12,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -28,11 +34,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,15 +54,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.angelgf.recetas.BuildConfig
 import com.angelgf.recetas.datos.RespuestaDeReceta
@@ -138,7 +152,7 @@ fun PantallaDeRecetario(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosLis
         estado.cacheDelRecetario?.let { AvisoDeSinConexion(it) }
         estado.error?.let { Aviso(it, esError = true) }
 
-        // weight(1f) para que la lista se quede con todo el alto sobrante y el
+        // weight(1f) para que la rejilla se quede con todo el alto sobrante y el
         // banner no la empuje fuera de la pantalla.
         Box(Modifier.weight(1f)) {
             when {
@@ -149,7 +163,26 @@ fun PantallaDeRecetario(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosLis
                     "Empieza por esa que haces de memoria: cuando la busques dentro de seis meses, lo agradecerás."
                 )
 
-                else -> ListaDeRecetas(estado.recetas, modelo)
+                else -> {
+                    val presentes = remember(estado.recetas) { tiposPresentes(estado.recetas) }
+
+                    // Un tipo que ya no tiene recetas no es un filtro: su botón
+                    // ha desaparecido y no habría forma de quitarlo.
+                    val tipo = estado.tipoDelRecetario?.takeIf { it in presentes }
+
+                    // Filtro por tipo de plato (052). Solo con dos tipos o más:
+                    // con uno, no puede cambiar nada. Va como cabecera de la
+                    // rejilla y no fijo encima: entre la cabecera de dos líneas
+                    // y el banner, una franja fija más dejaría poco más de dos
+                    // filas de tarjetas a la vista.
+                    val filtro: (@Composable () -> Unit)? = if (presentes.size > 1) {
+                        { FiltroDeTipos(presentes, tipo) { modelo.filtrarRecetario(it) } }
+                    } else {
+                        null
+                    }
+
+                    RejillaDeRecetas(filtrarPorTipo(estado.recetas, tipo), modelo, cabecera = filtro)
+                }
             }
         }
 
@@ -157,64 +190,176 @@ fun PantallaDeRecetario(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosLis
     }
 }
 
+/**
+ * «Todas» y un botón por cada tipo de plato que hay en el recetario (052).
+ *
+ * No pide nada a la API: deja a la vista una parte de la lista ya cargada.
+ */
 @Composable
-private fun ListaDeRecetas(
+private fun FiltroDeTipos(tipos: List<String>, elegido: String?, alElegir: (String?) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        BotonDeFiltro("Todas", activo = elegido == null) { alElegir(null) }
+
+        tipos.forEach { tipo ->
+            BotonDeFiltro(Etiquetas.deTipo(tipo), activo = elegido == tipo) { alElegir(tipo) }
+        }
+    }
+}
+
+@Composable
+private fun BotonDeFiltro(texto: String, activo: Boolean, alPulsar: () -> Unit) {
+    FilterChip(
+        selected = activo,
+        onClick = alPulsar,
+        // La marca delante además del color de fondo: el botón activo no puede
+        // distinguirse solo por el tono. Al lector de pantalla se lo dice
+        // `selected`.
+        label = { Text(if (activo) "✓ $texto" else texto) },
+        // El acento del producto, no el lila que Material pone por defecto en
+        // los contenedores: el tema solo define el terracota (ver Tema.kt).
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary
+        )
+    )
+}
+
+private val AnchoMinimoDeTarjeta = 160.dp
+private val SeparacionDeLaRejilla = 12.dp
+
+/**
+ * Las columnas que quepan, y nunca menos de dos. La cuenta está en
+ * [columnasDeLaRejilla], que tiene sus tests; esto solo la aplica y reparte el
+ * ancho.
+ */
+private object DosColumnasOMas : GridCells {
+    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> {
+        val columnas = columnasDeLaRejilla(availableSize, spacing, AnchoMinimoDeTarjeta.roundToPx())
+        val paraRepartir = (availableSize - spacing * (columnas - 1)).coerceAtLeast(0)
+        val ancho = paraRepartir / columnas
+        val sobrante = paraRepartir % columnas
+
+        return List(columnas) { if (it < sobrante) ancho + 1 else ancho }
+    }
+}
+
+/**
+ * Las recetas de un listado, en tarjetas (052).
+ *
+ * La comparten «Mi recetario», «Mis favoritas» y los resultados de «Buscar».
+ * [cabecera] y [pie] van a todo el ancho y se desplazan con las tarjetas: el
+ * filtro del recetario, el formulario de la búsqueda y «Cargar más».
+ */
+@Composable
+private fun RejillaDeRecetas(
     recetas: List<ResumenDeReceta>,
     modelo: AppViewModel,
+    cabecera: (@Composable () -> Unit)? = null,
     pie: (@Composable () -> Unit)? = null
 ) {
-    LazyColumn(
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    LazyVerticalGrid(
+        columns = DosColumnasOMas,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(SeparacionDeLaRejilla),
+        verticalArrangement = Arrangement.spacedBy(SeparacionDeLaRejilla)
     ) {
-        items(recetas, key = { it.id }) { receta ->
-            Card(
-                shape = RoundedCornerShape(8.dp),
+        if (cabecera != null) {
+            item(key = "cabecera", span = { GridItemSpan(maxLineSpan) }) { cabecera() }
+        }
+
+        items(recetas, key = { it.id }) { receta -> TarjetaDeReceta(receta, modelo) }
+
+        if (pie != null) {
+            item(key = "pie", span = { GridItemSpan(maxLineSpan) }) { pie() }
+        }
+    }
+}
+
+/**
+ * Una receta en un listado: la foto arriba y los datos debajo (052).
+ *
+ * Toda la tarjeta es un solo botón hacia la ficha. Con borde y fondo de
+ * superficie, como en la web: así el hueco de una receta sin foto se distingue
+ * del resto de la tarjeta.
+ */
+@Composable
+private fun TarjetaDeReceta(receta: ResumenDeReceta, modelo: AppViewModel) {
+    OutlinedCard(
+        onClick = { modelo.abrirReceta(receta.id) },
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box {
+            val fotoId = receta.fotoDePortadaId
+
+            // Sin descripción: la tarjeta ya se lee entera con el nombre, y «foto
+            // de la receta» delante de cada una solo estorbaría.
+            ImagenDeLaApi(
+                cargar = { fotoId?.let { modelo.miniatura(receta.id, it) } },
+                clave = "${receta.id}:${fotoId ?: "sin-foto"}",
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { modelo.abrirReceta(receta.id) }
-            ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    val fotoId = receta.fotoDePortadaId
+                    .aspectRatio(4f / 3f),
+                esquinas = 0.dp,
+                rellenar = true,
+                descripcion = null
+            )
 
-                    MiniaturaDeReceta(
-                        cargar = { fotoId?.let { modelo.miniatura(receta.id, it) } },
-                        clave = "${receta.id}:${fotoId ?: "sin-foto"}"
-                    )
-
-                    Column(Modifier.weight(1f)) {
-                        Text(receta.nombre, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            Etiquetas.deTipo(receta.tipoDePlato)
-                                + (receta.tiempoDePreparacion?.let { " · $it min" } ?: "")
-                                + if (receta.visibilidad == "Publica") " · Publicada" else "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+            marcaDe(receta)?.let { marca ->
+                Text(
+                    marca,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .background(
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                            RoundedCornerShape(6.dp)
                         )
-                        // "Lo que tienes" (038): null si esa búsqueda no se ha
-                        // usado (recetario, favoritos), así que no aparece ahí.
-                        receta.ingredientesQueFaltan?.let { faltan ->
-                            Text(
-                                if (faltan == 0) {
-                                    "Tienes todo lo que hace falta"
-                                } else {
-                                    "Te faltan $faltan de ${receta.ingredientesTotales}"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                )
             }
         }
 
-        if (pie != null) {
-            item { pie() }
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            // Siempre dos líneas, aunque el nombre quepa en una: las celdas de
+            // una rejilla perezosa no se estiran al alto de la fila, y sin esto
+            // las tarjetas vecinas medirían distinto.
+            Text(
+                receta.nombre,
+                fontWeight = FontWeight.SemiBold,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                Etiquetas.deTipo(receta.tipoDePlato)
+                    + (receta.tiempoDePreparacion?.let { " · $it min" } ?: ""),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            // "Lo que tienes" (038): null si esa búsqueda no se ha usado
+            // (recetario, favoritos), así que no aparece ahí.
+            receta.ingredientesQueFaltan?.let { faltan ->
+                Text(
+                    if (faltan == 0) {
+                        "Tienes todo lo que hace falta"
+                    } else {
+                        "Te faltan $faltan de ${receta.ingredientesTotales}"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -229,6 +374,14 @@ fun PantallaDeFicha(estado: EstadoDeLaApp, modelo: AppViewModel, alElegirFoto: (
     MantenerPantallaEncendida()
 
     val receta = estado.receta
+
+    // Ingredientes tachados (052), por posición y no por nombre: la posición es
+    // lo que no cambia al ajustar las raciones. Es estado de esta pantalla: no
+    // se guarda ni viaja a la API. Sobrevive al giro y a un cambio de raciones
+    // —la ficha no sale de la composición—, y se pierde al abrir otra receta.
+    var tachados by rememberSaveable((estado.pantalla as? Pantalla.Ficha)?.recetaId) {
+        mutableStateOf(emptyList<Int>())
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
@@ -246,11 +399,43 @@ fun PantallaDeFicha(estado: EstadoDeLaApp, modelo: AppViewModel, alElegirFoto: (
                         .verticalScroll(rememberScrollState())
                         .padding(16.dp)
                 ) {
+                    // Portada en grande (052), pedida en tamaño mediano: la
+                    // miniatura se queda borrosa a este ancho, y el archivo
+                    // entero es justo lo que la 022 dejó de descargar en cada
+                    // apertura. Tocarla abre el visor, igual que la tira.
+                    //
+                    // Sin fotos no hay ni portada ni hueco: la ficha tiene que
+                    // verse igual de terminada.
+                    indiceDeLaPortada(receta)?.let { indice ->
+                        val foto = receta.fotos[indice]
+
+                        // Con el teléfono tumbado, 4:3 del ancho no cabe en
+                        // pantalla: la portada se recorta a menos de media
+                        // pantalla en vez de ocuparla entera. De pie nunca llega
+                        // a ese tope.
+                        val altoMaximo = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
+
+                        ImagenDeLaApi(
+                            cargar = { modelo.portada(receta.id, foto.id) },
+                            clave = "portada:${receta.id}:${foto.id}",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = altoMaximo)
+                                .aspectRatio(4f / 3f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable(onClickLabel = "Ver la foto a tamaño completo") {
+                                    modelo.abrirFoto(indice)
+                                },
+                            esquinas = 12.dp,
+                            rellenar = true
+                        )
+
+                        Spacer(Modifier.height(12.dp))
+                    }
+
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            Etiquetas.deTipo(receta.tipoDePlato)
-                                + (receta.raciones?.let { " · $it ${if (it == 1) "ración" else "raciones"}" } ?: "")
-                                + (receta.tiempoDePreparacion?.let { " · $it min" } ?: ""),
+                            Etiquetas.deTipo(receta.tipoDePlato),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -274,10 +459,14 @@ fun PantallaDeFicha(estado: EstadoDeLaApp, modelo: AppViewModel, alElegirFoto: (
                         )
                     }
 
+                    Spacer(Modifier.height(12.dp))
+                    DatosDeLaReceta(receta)
+
                     // Miniaturas, no las fotos enteras: la ganancia real del visor
                     // (022) es que la ficha deja de descargar cada archivo completo
-                    // solo para enseñar la receta.
-                    if (receta.fotos.isNotEmpty()) {
+                    // solo para enseñar la receta. Solo con dos fotos o más: con
+                    // una, la tira repetiría debajo lo que ya se ve en grande.
+                    if (receta.fotos.size > 1) {
                         Spacer(Modifier.height(12.dp))
                         TiraDeFotos(receta, modelo)
                     }
@@ -341,15 +530,13 @@ fun PantallaDeFicha(estado: EstadoDeLaApp, modelo: AppViewModel, alElegirFoto: (
                 ControlDeComensales(estado, modelo, deLaReceta)
             }
 
-            receta.ingredientes.forEach { linea ->
-                Row(Modifier.padding(vertical = 4.dp)) {
-                    Text(
-                        text = "${Etiquetas.deCantidad(linea.cantidad)} ${Etiquetas.deUnidad(linea.unidad, linea.cantidad)}".trim(),
-                        modifier = Modifier.weight(0.4f),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(linea.nombre, modifier = Modifier.weight(0.6f))
-                }
+            receta.ingredientes.forEachIndexed { posicion, linea ->
+                LineaDeIngrediente(
+                    cantidad = "${Etiquetas.deCantidad(linea.cantidad)} ${Etiquetas.deUnidad(linea.unidad, linea.cantidad)}".trim(),
+                    nombre = linea.nombre,
+                    marcado = posicion in tachados,
+                    alMarcar = { marcar -> tachados = if (marcar) tachados + posicion else tachados - posicion }
+                )
             }
 
             Spacer(Modifier.height(20.dp))
@@ -357,13 +544,13 @@ fun PantallaDeFicha(estado: EstadoDeLaApp, modelo: AppViewModel, alElegirFoto: (
             Spacer(Modifier.height(8.dp))
 
             // Un párrafo por línea: la API guarda la elaboración como texto y
-            // partir en pasos es decisión de presentación, igual que en la web.
-            receta.elaboracion.split('\n')
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .forEach { paso ->
-                    Text(paso, modifier = Modifier.padding(bottom = 12.dp))
-                }
+            // partir en pasos —y numerarlos— es decisión de presentación, igual
+            // que en la web.
+            val elaboracion = remember(receta.elaboracion) { PasosDeElaboracion.de(receta.elaboracion) }
+
+            elaboracion.pasos.forEachIndexed { posicion, paso ->
+                PasoDeLaElaboracion(paso, numero = if (elaboracion.seNumeran) posicion + 1 else null)
+            }
 
                     Spacer(Modifier.height(24.dp))
                 }
@@ -373,6 +560,114 @@ fun PantallaDeFicha(estado: EstadoDeLaApp, modelo: AppViewModel, alElegirFoto: (
         if (receta != null) {
             estado.fotoAbierta?.let { indice -> VisorDeFotos(receta, indice, modelo) }
         }
+    }
+}
+
+/**
+ * Lo que se mira antes de empezar a cocinar (052): cuánto tarda, para cuántos
+ * es y cuánto lleva. El tiempo y las raciones, solo si la receta los tiene.
+ *
+ * Las raciones son las guardadas, no las ajustadas: las ajustadas las dice el
+ * control de comensales, junto a las cantidades que cambian con ellas.
+ */
+@Composable
+private fun DatosDeLaReceta(receta: RespuestaDeReceta) {
+    // Mismo aspecto que una tarjeta del recetario: superficie con borde.
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(Modifier.padding(vertical = 12.dp)) {
+            receta.tiempoDePreparacion?.let { Dato("Tiempo", "$it min", Modifier.weight(1f)) }
+            receta.raciones?.let { Dato("Raciones", "$it", Modifier.weight(1f)) }
+            Dato("Ingredientes", "${receta.ingredientes.size}", Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun Dato(nombre: String, valor: String, modifier: Modifier = Modifier) {
+    // Unidos para el lector de pantalla: «Tiempo, 45 min», no dos paradas.
+    Column(
+        modifier = modifier.semantics(mergeDescendants = true) { },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            nombre,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(valor, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+/**
+ * Un ingrediente que se puede tachar mientras se cocina (052).
+ *
+ * Toda la línea es la casilla, no solo el cuadro: con las manos ocupadas se
+ * acierta mejor a 48 dp de alto que a un cuadro de 20.
+ */
+@Composable
+private fun LineaDeIngrediente(cantidad: String, nombre: String, marcado: Boolean, alMarcar: (Boolean) -> Unit) {
+    val tachado = if (marcado) TextDecoration.LineThrough else null
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = marcado, role = Role.Checkbox, onValueChange = alMarcar)
+            .heightIn(min = 48.dp)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Sin `onCheckedChange`: el toque lo recoge la línea entera.
+        Checkbox(checked = marcado, onCheckedChange = null)
+
+        Spacer(Modifier.width(12.dp))
+
+        Text(
+            text = cantidad,
+            modifier = Modifier.weight(0.35f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textDecoration = tachado
+        )
+        Text(
+            nombre,
+            modifier = Modifier.weight(0.65f),
+            color = if (marcado) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+            textDecoration = tachado
+        )
+    }
+}
+
+/** Un párrafo de la elaboración, con su número delante si los pasos se numeran (052). */
+@Composable
+private fun PasoDeLaElaboracion(paso: String, numero: Int?) {
+    Row(
+        modifier = Modifier
+            .padding(bottom = 12.dp)
+            .semantics(mergeDescendants = true) { }
+    ) {
+        if (numero != null) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "$numero",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+
+            Spacer(Modifier.width(12.dp))
+        }
+
+        Text(paso, modifier = Modifier.weight(1f))
     }
 }
 
@@ -646,100 +941,110 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
     Column(Modifier.fillMaxSize()) {
         Barra(titulo = "Buscar", modelo = modelo, atras = { modelo.irAlRecetario() })
 
-        Column(Modifier.padding(16.dp)) {
-            OutlinedTextField(
-                value = nombre,
-                onValueChange = { nombre = it },
-                label = { Text("Nombre") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = ingredientes,
-                onValueChange = { ingredientes = it },
-                label = { Text("Ingredientes, separados por comas") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = etiquetas,
-                onValueChange = { etiquetas = it },
-                label = { Text("Etiquetas, separadas por comas") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = tengo,
-                onValueChange = { tengo = it },
-                label = { Text("Lo que tienes, separado por comas") },
-                supportingText = { Text("No filtra: ordena primero lo que menos falta.") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            OutlinedTextField(
-                value = tiempoMaximo,
-                onValueChange = { nuevo -> tiempoMaximo = nuevo.filter { it.isDigit() }.take(3) },
-                label = { Text("Listo en máximo (minutos)") },
-                supportingText = { Text("Descarta lo más lento, y lo que no dice cuánto tarda.") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            Desplegable(
-                "Tipo de plato",
-                listOf("" to "Cualquiera") + TiposDePlato,
-                tipo,
-                Modifier.fillMaxWidth()
-            ) { tipo = it }
-
-            Spacer(Modifier.height(12.dp))
-
-            Button(
-                onClick = {
-                    modelo.buscar(nombre, ingredientes, tipo.ifBlank { null }, etiquetas, tengo,
-                        tiempoMaximo.toIntOrNull())
-                },
-                enabled = !estado.cargando,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(if (estado.cargando) "Buscando…" else "Buscar")
-            }
-        }
-
         estado.error?.let { Aviso(it, esError = true) }
 
         val resultados = estado.resultados
 
+        // El formulario es la cabecera de la rejilla y se desplaza con los
+        // resultados (052), como en la web. Fijo encima les dejaba poco más de
+        // cien dp en un teléfono corriente: con tarjetas no cabría ni una fila.
+        // Lo escrito vive arriba, en `rememberSaveable`, así que no se pierde
+        // cuando el formulario sale de la pantalla.
         Box(Modifier.weight(1f)) {
-            when {
-                resultados == null -> Unit
-                resultados.isEmpty() -> Vacio(
-                    "No hay ninguna receta que cumpla eso.",
-                    "Prueba con menos criterios o con otro ingrediente."
-                )
-                else -> ListaDeRecetas(resultados, modelo) {
-                    // Página siguiente (029): añade a la lista, no la sustituye.
-                    // Nunca se ofrece si la búsqueda está en curso, para no pedir
-                    // dos páginas a la vez.
-                    if (estado.hayMasResultados) {
+            RejillaDeRecetas(
+                recetas = resultados.orEmpty(),
+                modelo = modelo,
+                cabecera = {
+                    Column {
+                        OutlinedTextField(
+                            value = nombre,
+                            onValueChange = { nombre = it },
+                            label = { Text("Nombre") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        OutlinedTextField(
+                            value = ingredientes,
+                            onValueChange = { ingredientes = it },
+                            label = { Text("Ingredientes, separados por comas") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        OutlinedTextField(
+                            value = etiquetas,
+                            onValueChange = { etiquetas = it },
+                            label = { Text("Etiquetas, separadas por comas") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        OutlinedTextField(
+                            value = tengo,
+                            onValueChange = { tengo = it },
+                            label = { Text("Lo que tienes, separado por comas") },
+                            supportingText = { Text("No filtra: ordena primero lo que menos falta.") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        OutlinedTextField(
+                            value = tiempoMaximo,
+                            onValueChange = { nuevo -> tiempoMaximo = nuevo.filter { it.isDigit() }.take(3) },
+                            label = { Text("Listo en máximo (minutos)") },
+                            supportingText = { Text("Descarta lo más lento, y lo que no dice cuánto tarda.") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Desplegable(
+                            "Tipo de plato",
+                            listOf("" to "Cualquiera") + TiposDePlato,
+                            tipo,
+                            Modifier.fillMaxWidth()
+                        ) { tipo = it }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        Button(
+                            onClick = {
+                                modelo.buscar(nombre, ingredientes, tipo.ifBlank { null }, etiquetas, tengo,
+                                    tiempoMaximo.toIntOrNull())
+                            },
+                            enabled = !estado.cargando,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (estado.cargando) "Buscando…" else "Buscar")
+                        }
+
+                        if (resultados != null && resultados.isEmpty()) {
+                            Vacio(
+                                "No hay ninguna receta que cumpla eso.",
+                                "Prueba con menos criterios o con otro ingrediente."
+                            )
+                        }
+                    }
+                },
+                // Página siguiente (029): añade a la lista, no la sustituye.
+                // Nunca se ofrece si la búsqueda está en curso, para no pedir
+                // dos páginas a la vez.
+                pie = if (estado.hayMasResultados) {
+                    {
                         Button(
                             onClick = {
                                 modelo.buscar(
@@ -752,8 +1057,10 @@ fun PantallaDeBusqueda(estado: EstadoDeLaApp, modelo: AppViewModel, anunciosList
                             Text(if (estado.cargando) "Cargando…" else "Cargar más")
                         }
                     }
+                } else {
+                    null
                 }
-            }
+            )
         }
 
         BannerDeAnuncios(BuildConfig.ANUNCIO_BUSQUEDA, anunciosListos)
@@ -778,7 +1085,7 @@ fun PantallaDeFavoritas(estado: EstadoDeLaApp, modelo: AppViewModel) {
                     "Ábrela y toca «Guardar en favoritos» para volver a encontrarla fácilmente."
                 )
 
-                else -> ListaDeRecetas(estado.favoritas, modelo)
+                else -> RejillaDeRecetas(estado.favoritas, modelo)
             }
         }
     }

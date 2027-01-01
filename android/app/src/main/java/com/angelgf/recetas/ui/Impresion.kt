@@ -47,11 +47,18 @@ private fun htmlDeLaReceta(receta: RespuestaDeReceta): String {
     }
 
     // Un párrafo por línea: la API guarda la elaboración como texto, igual
-    // que en la ficha y en la web.
-    val pasos = receta.elaboracion.split('\n')
-        .map { it.trim() }
-        .filter { it.isNotEmpty() }
-        .joinToString("") { "<p>${TextUtils.htmlEncode(it)}</p>" }
+    // que en la ficha y en la web. Y numerados con la misma regla que en la
+    // ficha (052): en papel es donde más cuesta retomar el paso.
+    val elaboracion = PasosDeElaboracion.de(receta.elaboracion)
+
+    val pasos = if (elaboracion.seNumeran) {
+        // Con el mismo aire entre pasos que tenían los párrafos.
+        elaboracion.pasos.joinToString("", "<ol>", "</ol>") {
+            "<li style=\"margin-bottom: 0.8em;\">${TextUtils.htmlEncode(it)}</li>"
+        }
+    } else {
+        elaboracion.pasos.joinToString("") { "<p>${TextUtils.htmlEncode(it)}</p>" }
+    }
 
     return """
         <html><head><meta charset="utf-8"></head>

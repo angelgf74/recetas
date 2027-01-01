@@ -91,6 +91,19 @@ buscar por tipo de plato y por etiqueta. La conversión de unidades al escalar
 (026) no pidió nada aquí: la decide el servidor y Android ya sabía pintar
 kilogramos y litros.
 
+Desde la 052, lo que la 050 cambió en la web: los listados son una rejilla de
+tarjetas con la foto arriba (dos columnas como mínimo), «Mi recetario» se filtra
+por tipo de plato, la búsqueda se desplaza entera —el formulario es la cabecera
+de la rejilla—, y la ficha abre con la portada en grande (`…/mediana`), un
+bloque con tiempo, raciones y número de ingredientes, ingredientes que se
+tachan y pasos numerados. **La barra inferior de la web no está**: rehace la
+cabecera de la 047 y quedaría pegada al banner; ver el backlog de `roadmap.md`.
+
+Dos reglas están escritas dos veces, aquí y en la web, porque son presentación:
+cuándo se numeran los pasos (`PasosDeElaboracion.kt` y `PasosDeElaboracion.cs`)
+y las marcas de las tarjetas. Los tests de Kotlin de la primera son los mismos
+casos que los de C#: un caso nuevo en un lado va también al otro.
+
 ## Sin conexión (031)
 
 El recetario y cada receta que se abre se guardan en el dispositivo —texto y

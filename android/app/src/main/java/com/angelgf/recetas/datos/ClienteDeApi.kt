@@ -356,6 +356,13 @@ class ClienteDeApi(
     suspend fun miniatura(recetaId: String, fotoId: String): ByteArray? =
         imagen("recetas/$recetaId/fotos/$fotoId/miniatura")
 
+    /**
+     * La foto a 960 px de ancho (050), para la portada de la ficha: la miniatura
+     * se ve borrosa a ese tamaño y el archivo completo solo hace falta en el visor.
+     */
+    suspend fun mediana(recetaId: String, fotoId: String): ByteArray? =
+        imagen("recetas/$recetaId/fotos/$fotoId/mediana")
+
     suspend fun foto(recetaId: String, fotoId: String): ByteArray? =
         imagen("recetas/$recetaId/fotos/$fotoId")
 
